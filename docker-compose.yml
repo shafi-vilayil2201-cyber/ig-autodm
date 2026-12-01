@@ -1,0 +1,29 @@
+# Run AutoDM with its own Postgres:
+#   1. echo "SECRET_KEY=$(openssl rand -hex 32)" > .env.docker
+#   2. docker compose up -d
+#   3. open http://localhost:3000
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    ports: ["3000:3000"]
+    env_file: [.env.docker]
+    environment:
+      DATABASE_URL: postgres://autodm:autodm@db:5432/autodm
+    depends_on:
+      db:
+        condition: service_healthy
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: autodm
+      POSTGRES_PASSWORD: autodm
+      POSTGRES_DB: autodm
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U autodm"]
+      interval: 5s
+      retries: 10
+volumes:
+  pgdata:

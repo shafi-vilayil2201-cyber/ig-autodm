@@ -1,133 +1,121 @@
-# AutoDM: Instagram comment → DM your link
+# AutoDM
 
-Someone comments on your post or reel, and they automatically get a DM with the link you set.
-It uses Instagram's official API, the same way ManyChat and SuperProfile do, so your account isn't at risk.
+**Open-source Instagram auto-DM.** When someone comments on your post or reel, they automatically get a DM with your link, like ManyChat or SuperProfile, but self-hosted and free.
 
-**What it does**
-- Triggers: comments on **any post** or **specific posts/reels**, **story replies**, or **DMs**
-- Match **any comment** or **keywords** (`link, guide, 🔥`), whole-word and not case-sensitive
-- Optional **public reply** under the comment ("Sent you a DM 📩"), picked at random from your variations
-- Optional **opening DM with a button** ("Send me the link")
-- Optional **follow gate**: if they don't follow you, they're asked to follow first, then get the link
-- Final DM with your message and a **link button**
-- Counts triggers, links sent, **link clicks** and follow asks; activity log
-- Sends **once per person** per automation, ignores your own replies, ignores duplicate webhooks
-- Auto-refreshes your Instagram token so it doesn't expire
+It uses Instagram’s official API (the same one those tools use), so it doesn’t put your account at risk.
 
----
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fshafi-vilayil2201-cyber%2Fig-autodm&env=SECRET_KEY,CRON_SECRET&envDescription=SECRET_KEY%3A%20random%2064-character%20value%20(openssl%20rand%20-hex%2032).%20CRON_SECRET%3A%20any%20random%20value.&envLink=https%3A%2F%2Fgithub.com%2Fshafi-vilayil2201-cyber%2Fig-autodm%23deploy-to-vercel&project-name=ig-autodm&repository-name=ig-autodm)
 
-## 1. Run it on your computer
+## Features
 
-Needs Node.js 20.12 or newer.
+- **Triggers:** comments on any post or specific posts/reels, story replies, or DMs
+- **Keywords** (`link, guide, 🔥`) or any comment; whole-word, not case-sensitive
+- **Public reply** under the comment (“Sent you a DM 📩”), picked at random from your variations
+- **Opening DM with a button** (“Send me the link”)
+- **Follow gate:** people who don’t follow you are asked to follow first, then get the link
+- **Link DM** with a button, plus **click tracking**
+- **Stats and activity log:** triggers, links sent, clicks and follow asks
+- **Once per person**, never replies to itself, ignores duplicate webhooks
+- **Setup wizard** that ticks off each Meta step as it starts working
+- **Secure by default:** encrypted tokens, signed webhooks, hashed password, rate-limited login ([details](SECURITY.md))
+
+## Deploy to Vercel
+
+Free, always on, with no server to manage.
+
+1. Click **Deploy with Vercel** above. When asked:
+   - `SECRET_KEY`: run `openssl rand -hex 32` and paste the result. Save it somewhere safe.
+   - `CRON_SECRET`: any random value. It lets Vercel refresh your Instagram token daily.
+2. After the first deploy, open the project → **Storage** → **Create Database** → **Neon** (free) → connect it to the project → **Redeploy**.
+3. Open your app’s URL. Paste your `SECRET_KEY` to claim it, choose a password, and follow the **Setup** tab.
+
+## Run on your computer
+
+Needs Node.js 20.9 or newer. No database needed: AutoDM uses a built-in one stored in `./data`.
 
 ```bash
-cd ig-autodm
+git clone https://github.com/shafi-vilayil2201-cyber/ig-autodm.git
 ```
 
 ```bash
-npm install
+cd ig-autodm && npm install
 ```
 
 ```bash
-cp .env.example .env
+npm run setup
 ```
-
-Open `.env` and set `VERIFY_TOKEN` to any random text. Then:
 
 ```bash
-npm start
+npm run dev
 ```
 
-Open http://localhost:3000.
+Open http://localhost:3000 and follow the Setup tab.
 
-Instagram has to reach your server over public HTTPS. For testing, open a tunnel in a second terminal:
+Instagram has to reach your computer over https, so run a tunnel in another terminal:
 
 ```bash
-cloudflared tunnel --url http://localhost:3000
+ngrok http 3000
 ```
 
-Copy the `https://….trycloudflare.com` address into `PUBLIC_URL` in `.env` and restart `npm start`.
-(The quick-tunnel address changes each time. For a permanent setup, see step 5.)
+Add `PUBLIC_URL=https://<your-ngrok-address>` to `.env.local` and restart.
 
-## 2. Create the Meta app (one time, about 15 minutes)
+**Try it without a Meta app:** add `DRY_RUN=1` to `.env.local`. Every Instagram call is faked, and you can paste any text as the access token.
 
-You need an Instagram **Professional** account (Business or Creator). Switch in the Instagram app: Settings → Account type and tools.
+## Run with Docker
 
-1. Go to https://developers.facebook.com/apps → **Create app**.
-2. Use case: **Manage messaging & content on Instagram**. Finish creating the app.
-3. Open **Instagram → API setup with Instagram login**.
-4. Copy the **Instagram app secret** into `APP_SECRET` in `.env`, then restart the server.
-5. Under **Generate access tokens**, click **Add account**, log in to your Instagram account, then **Generate token**. Copy the token (starts with `IGAA`).
-6. In the dashboard, go to **Settings**, paste the token and click **Connect**.
-7. Back in Meta, under **Configure webhooks**:
-   - Callback URL: `https://YOUR-PUBLIC-URL/webhook` (the Settings page shows it with a Copy button)
-   - Verify token: the same `VERIFY_TOKEN` from `.env`
-   - Click **Verify and save**, then **Subscribe** to `comments`, `messages` and `messaging_postbacks`.
-8. On your phone, in the Instagram app: **Settings → Messages and story replies → Message controls → Connected tools → Allow access to messages: ON**. Without this, DMs fail.
+```bash
+echo "SECRET_KEY=$(openssl rand -hex 32)" > .env.docker
+```
 
-## 3. Create your automation
+```bash
+docker compose up -d
+```
 
-**Automations → New automation**: pick the trigger and keywords, write the messages, paste your link and save.
-The phone on the right shows exactly what people will see.
+This starts AutoDM and its own Postgres at http://localhost:3000. Put it behind https (Caddy, Nginx, Cloudflare Tunnel) and set `PUBLIC_URL`.
 
-## 4. Test it
+## The Meta part
 
-While the Meta app is in **Development mode**, only Instagram accounts added to the app can trigger it:
-Meta Dashboard → **App roles → Roles → Add people → Instagram Testers**, add a second Instagram account, then accept the invite in that account (Instagram → Settings → Website permissions → Apps and websites → Tester invites).
+The Setup tab walks you through this with copy buttons. In short:
 
-Comment your keyword from that account. The DM should arrive within a few seconds. Check the **Activity** tab if it doesn't.
+1. Your Instagram must be a **Business or Creator** account.
+2. Create an app at [developers.facebook.com/apps](https://developers.facebook.com/apps) with the use case **Manage messaging & content on Instagram**.
+3. **Instagram → API setup with Instagram login**: copy the **Instagram app secret** into AutoDM.
+4. **Configure webhooks**: paste AutoDM’s callback URL and verify token, then subscribe to `comments`, `messages` and `messaging_postbacks`.
+5. **Generate access tokens**: add your account, generate a token and paste it into AutoDM.
+6. In the Instagram app: **Settings → Messages and story replies → Message controls → Connected tools → Allow access to messages**.
 
-## 5. Go live for everyone
+**Testing:** while the Meta app is in Development mode, only accounts added under **App roles → Instagram Testers** trigger automations.
 
-Instagram only sends comments from the public once the app is **Live** with **Advanced Access**:
+**Going live for everyone:**
+1. Add the privacy policy URL (`https://your-app/privacy`, built in).
+2. Request Advanced Access in **App Review** for `instagram_business_basic`, `instagram_business_manage_comments` and `instagram_business_manage_messages`. Meta asks for a short screen recording.
+3. Switch the app to **Live**.
 
-1. Make sure your server runs 24/7 on a permanent HTTPS address (see Hosting below).
-2. App settings → Basic: add the **Privacy policy URL**: `https://YOUR-PUBLIC-URL/privacy` (built in).
-3. **App Review → Permissions and features**: request Advanced Access for
-   `instagram_business_basic`, `instagram_business_manage_comments`, `instagram_business_manage_messages`.
-   Meta asks for a short screen recording: comment on a post, then show the DM arriving and the dashboard.
-   It may also ask for **Business Verification**.
-4. Once approved, switch the app to **Live**.
-
-## Hosting (so it runs when your laptop is off)
-
-Any Node host works: Render, Railway, Fly.io or a small VPS.
-- Start command: `npm start`
-- Set the same variables as `.env` in the host's settings. `PUBLIC_URL` is the host's https address.
-- **Set `ADMIN_PASSWORD`**, otherwise anyone can open your dashboard.
-- Give it a **persistent disk** and point `DATA_DIR` at it. Automations and stats live in `data/db.json`, so without a disk they are lost on every redeploy.
+Every self-hosted copy needs its own Meta app. That’s how Instagram’s API works.
 
 ## Instagram rules to know
 
-- A comment can get **one** automatic DM ("private reply"), and only within 7 days of the comment.
-- After that, you can only message the person if they reply or tap a button. That's why the opening-DM button exists. It's also the only way to check follow status, so the follow gate turns the button on.
-- If Instagram rejects a button message, the app falls back to plain text with the link written out.
-- Very large bursts are processed one at a time, so a viral post may take a little while to work through.
+- A comment can get **one** automatic DM, and only within 7 days.
+- After that, you can only message someone who replies or taps a button. That’s what the opening-DM button is for. It’s also the only way to see follow status, so the follow gate turns the button on.
+- If Instagram rejects a button message, AutoDM sends plain text with the link instead.
 
-## Test without Instagram
+## Configuration
 
-```bash
-npm test
-```
+| Variable | Required | What it does |
+|---|---|---|
+| `SECRET_KEY` | yes | Encrypts tokens and signs logins. At least 32 characters (`openssl rand -hex 32`). |
+| `DATABASE_URL` | on Vercel/Docker | Postgres connection string. Leave empty locally to use the built-in database. |
+| `PUBLIC_URL` | with tunnels | Your public https address. Detected automatically on Vercel. |
+| `CRON_SECRET` | no | Enables the daily token refresh on Vercel. Without it, the token is refreshed while comments come in. |
+| `DRY_RUN` | no | `1` fakes all Instagram calls. |
+| `GRAPH_VERSION` | no | Instagram API version (default `v23.0`). |
 
-This runs the whole flow (comment → public reply → button → follow gate → link → click tracking) against a fake Instagram.
-To click through the dashboard with fake data, set `DRY_RUN=1` in `.env`, set `IG_ACCESS_TOKEN` to anything, and start it.
+Everything else (password, Meta app secret, Instagram token) is set in the dashboard and stored encrypted.
 
-## Files
+## Tech
 
-| File | What it is |
-|---|---|
-| `src/server.js` | Web server, webhook endpoint, dashboard API |
-| `src/automation.js` | The rules: what to send, when |
-| `src/instagram.js` | Instagram API calls |
-| `src/store.js` | Saves everything to `data/db.json` |
-| `public/` | The dashboard |
-
-## Contributing
-
-Issues and pull requests are welcome. Please run `npm test` before opening a pull request.
+Next.js · TypeScript · Postgres + Drizzle (PGlite locally) · Zod. See [CONTRIBUTING.md](CONTRIBUTING.md) to hack on it.
 
 ## License
 
-[MIT](LICENSE). This project is not affiliated with, endorsed by or sponsored by Meta or Instagram.
-Use it in line with [Meta's Platform Terms](https://developers.facebook.com/terms) and Instagram's messaging policies.
+[MIT](LICENSE). Not affiliated with, endorsed by or sponsored by Meta or Instagram. Use it in line with [Meta’s Platform Terms](https://developers.facebook.com/terms) and Instagram’s messaging policies.

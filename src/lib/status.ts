@@ -1,0 +1,48 @@
+import { getSetting, getWebhookSetting } from './settings';
+import { listAutomations } from './automations';
+import { isDryRun, isLocalUrl, publicUrl } from './env';
+
+export interface Status {
+  publicUrl: string;
+  publicUrlIsLocal: boolean;
+  webhookUrl: string;
+  privacyUrl: string;
+  verifyToken: string;
+  dryRun: boolean;
+  steps: {
+    appSecret: boolean;
+    webhookVerified: boolean;
+    connected: boolean;
+    eventReceived: boolean;
+    automation: boolean;
+  };
+  account: null | { username: string; name?: string; picture?: string; tokenRefreshedAt: string };
+  cronEnabled: boolean;
+}
+
+export async function getStatus(headers: Headers): Promise<Status> {
+  const [meta, ig, webhook, automations] = await Promise.all([
+    getSetting('meta'),
+    getSetting('instagram'),
+    getWebhookSetting(),
+    listAutomations(),
+  ]);
+  const base = publicUrl(headers);
+  return {
+    publicUrl: base,
+    publicUrlIsLocal: isLocalUrl(base),
+    webhookUrl: `${base}/api/webhook`,
+    privacyUrl: `${base}/privacy`,
+    verifyToken: webhook.verifyToken,
+    dryRun: isDryRun(),
+    steps: {
+      appSecret: !!meta,
+      webhookVerified: !!webhook.verifiedAt,
+      connected: !!ig,
+      eventReceived: !!webhook.lastEventAt,
+      automation: automations.some((a) => a.enabled),
+    },
+    account: ig ? { username: ig.username, name: ig.name, picture: ig.picture, tokenRefreshedAt: ig.tokenRefreshedAt } : null,
+    cronEnabled: !!process.env.CRON_SECRET,
+  };
+}

@@ -1,0 +1,22 @@
+import { getSetting } from '@/lib/settings';
+
+export const dynamic = 'force-dynamic';
+export const metadata = { title: 'Privacy policy', robots: { index: true, follow: false } };
+
+// Meta requires a privacy policy URL before your app can go Live.
+export default async function Privacy() {
+  const ig = await getSetting('instagram').catch(() => null);
+  const name = ig ? '@' + ig.username : 'this Instagram account';
+  return (
+    <main style={{ maxWidth: 680, lineHeight: 1.65 }}>
+      <h1>Privacy policy</h1>
+      <p>This tool is used by {name} to automatically reply to Instagram comments and messages.</p>
+      <p>
+        When you comment on a post or send a message to {name}, we process your Instagram-scoped user ID, your username and the text
+        you sent, only to send you the reply you asked for. We store your ID and the time we messaged you so that we don’t message
+        you twice. We don’t sell or share this data with anyone. Activity records are deleted after 90 days.
+      </p>
+      <p>To have your data deleted, send a direct message to {name} saying “delete my data”.</p>
+    </main>
+  );
+}
