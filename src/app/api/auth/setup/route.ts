@@ -11,7 +11,11 @@ export async function POST(req: Request) {
   if (!(await rateLimit('setup:' + clientIp(req), 10, 900))) return fail('Too many attempts. Try again in 15 minutes.', 429);
 
   const { secret, password } = (await req.json().catch(() => ({}))) as { secret?: string; password?: string };
-  if (!secret || !safeEqual(secret.trim(), secretKey())) return fail('That SECRET_KEY doesn’t match this server’s.', 403);
+  // Accept a pasted "SECRET_KEY=..." line or a quoted value too.
+  const given = (secret ?? '').trim().replace(/^SECRET_KEY\s*=\s*/, '').replace(/^["']|["']$/g, '');
+  if (!given || !safeEqual(given, secretKey())) {
+    return fail('That SECRET_KEY doesn’t match this server’s. Check you copied the key for this deployment, not a different one.', 403);
+  }
   if (!password || password.length < 10) return fail('Use a password with at least 10 characters.');
   if (password.length > 200) return fail('That password is too long.');
 

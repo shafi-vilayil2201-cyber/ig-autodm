@@ -42,7 +42,7 @@ export default function AuthForm({ mode }: { mode: 'setup' | 'login' }) {
             <label>
               SECRET_KEY
               <input type="password" value={secret} onChange={(e) => setSecret(e.target.value)} autoComplete="off" required />
-              <span className="hint">From <code>.env.local</code> on your computer, or Vercel → Settings → Environment Variables.</span>
+              <span className="hint">The value you set when deploying (on your computer: <code>.env.local</code>). Vercel hides sensitive values, so use your saved copy.</span>
             </label>
           )}
           <label>
