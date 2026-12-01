@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AutoDM</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo">✦</span> AutoDM</div>
+  <nav>
+    <button data-tab="automations" class="tab active">Automations</button>
+    <button data-tab="activity" class="tab">Activity</button>
+    <button data-tab="settings" class="tab">Settings</button>
+  </nav>
+  <div id="account" class="account"></div>
+</header>
+
+<div id="banner"></div>
+
+<main>
+  <!-- AUTOMATIONS ------------------------------------------------------>
+  <section id="tab-automations" class="panel">
+    <div class="row-between">
+      <div>
+        <h1>Automations</h1>
+        <p class="muted">When someone comments, they get a DM with your link.</p>
+      </div>
+      <button class="primary" id="new-auto">+ New automation</button>
+    </div>
+    <div id="auto-list" class="cards"></div>
+
+    <div class="card test-box">
+      <h3>Test a comment</h3>
+      <p class="muted">Type a comment to see which automation would answer it. Nothing is sent.</p>
+      <div class="row">
+        <input id="test-text" placeholder="e.g. LINK please">
+        <button id="test-btn">Check</button>
+      </div>
+      <div id="test-result" class="muted"></div>
+    </div>
+  </section>
+
+  <!-- EDITOR ------------------------------------------------------------>
+  <section id="tab-editor" class="panel hidden">
+    <button class="link" id="back">← Back</button>
+    <div class="editor">
+      <form id="form" class="steps" autocomplete="off">
+        <input type="text" name="name" class="title-input" placeholder="Automation name (e.g. Free guide reel)" maxlength="80">
+
+        <div class="step">
+          <div class="step-head"><span class="num">1</span> When someone…</div>
+          <div class="seg" data-name="trigger.type">
+            <button type="button" data-value="comment">Comments on a post / reel</button>
+            <button type="button" data-value="story_reply">Replies to a story</button>
+            <button type="button" data-value="dm">Sends a DM</button>
+          </div>
+
+          <div data-show="trigger.type=comment">
+            <label class="lbl">On which posts?</label>
+            <div class="seg" data-name="trigger.posts">
+              <button type="button" data-value="all">Any post or reel</button>
+              <button type="button" data-value="selected">Specific posts</button>
+            </div>
+            <div data-show="trigger.posts=selected">
+              <div id="media-grid" class="media-grid"></div>
+            </div>
+          </div>
+
+          <label class="lbl">Containing</label>
+          <div class="seg" data-name="trigger.match">
+            <button type="button" data-value="any">Any text</button>
+            <button type="button" data-value="keywords">Specific keywords</button>
+          </div>
+          <div data-show="trigger.match=keywords">
+            <input name="trigger.keywords" placeholder="link, guide, 🔥  (comma separated, not case-sensitive)">
+          </div>
+        </div>
+
+        <div class="step" id="step-public">
+          <div class="step-head">
+            <span class="num">2</span> Reply publicly under the comment
+            <label class="switch"><input type="checkbox" name="publicReply.enabled"><span></span></label>
+          </div>
+          <div data-show="publicReply.enabled">
+            <textarea name="publicReply.texts" rows="3" placeholder="One reply per line, picked at random"></textarea>
+            <p class="hint">Use {username} to mention them. Several variations look less spammy.</p>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-head">
+            <span class="num">3</span> Opening DM with a button
+            <label class="switch"><input type="checkbox" name="opening.enabled"><span></span></label>
+          </div>
+          <p class="hint">Off: the link is sent straight away. On: they tap a button first, which lets you send follow-ups and check if they follow you.</p>
+          <div data-show="opening.enabled">
+            <textarea name="opening.text" rows="3" maxlength="640" placeholder="Hey {username}! Thanks for commenting 🙌 Tap below and I'll send it over 👇"></textarea>
+            <input name="opening.button" maxlength="20" placeholder="Button: Send me the link">
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-head">
+            <span class="num">4</span> Ask them to follow first
+            <label class="switch"><input type="checkbox" name="followGate.enabled"><span></span></label>
+          </div>
+          <div data-show="followGate.enabled">
+            <textarea name="followGate.text" rows="3" maxlength="640" placeholder="Oh no! It seems you're not following me 👀 Follow, then tap the button below and I'll send the link right away."></textarea>
+            <input name="followGate.button" maxlength="20" placeholder="Button: I'm following ✅">
+            <p class="hint">Turns on the opening DM too, because Instagram only shows follow status after they tap a button.</p>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-head"><span class="num">5</span> Send the link</div>
+          <textarea name="final.text" rows="3" maxlength="640" placeholder="Here you go {username} 👇 Enjoy!"></textarea>
+          <div class="row">
+            <input name="final.button" maxlength="20" placeholder="Button: Get the guide" class="w40">
+            <input name="final.url" type="url" placeholder="https://your-link.com" required>
+          </div>
+        </div>
+
+        <div class="step">
+          <label class="check"><input type="checkbox" name="oncePerUser"> Only send once per person</label>
+          <label class="check"><input type="checkbox" name="enabled"> Automation is live</label>
+        </div>
+
+        <div class="row-between">
+          <button type="button" class="danger" id="delete">Delete</button>
+          <div class="row">
+            <span id="form-error" class="error"></span>
+            <button type="submit" class="primary">Save automation</button>
+          </div>
+        </div>
+      </form>
+
+      <aside class="phone-wrap">
+        <div class="phone">
+          <div class="phone-head"><span class="dot"></span><b id="pv-account">your_account</b></div>
+          <div id="preview" class="convo"></div>
+        </div>
+        <p class="hint center">Live preview</p>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ACTIVITY ----------------------------------------------------------->
+  <section id="tab-activity" class="panel hidden">
+    <div class="row-between">
+      <h1>Activity</h1>
+      <button id="refresh-logs">Refresh</button>
+    </div>
+    <div class="card"><table class="log"><thead><tr><th>When</th><th>Event</th><th>Automation</th><th>Person</th><th>Details</th></tr></thead><tbody id="logs"></tbody></table></div>
+  </section>
+
+  <!-- SETTINGS ----------------------------------------------------------->
+  <section id="tab-settings" class="panel hidden">
+    <h1>Settings</h1>
+
+    <div class="card">
+      <h3>Instagram account</h3>
+      <div id="conn-state"></div>
+      <form id="connect-form" class="row">
+        <input id="token" type="password" placeholder="Paste your Instagram access token (IGAA…)">
+        <button class="primary">Connect</button>
+      </form>
+      <p class="hint">Meta Dashboard → your app → Instagram → <b>API setup with Instagram login</b> → Generate token. Tokens auto-refresh every few days.</p>
+      <div class="row">
+        <button id="subscribe">Re-subscribe webhooks</button>
+        <button id="disconnect" class="danger">Disconnect</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Webhook setup</h3>
+      <p class="muted">Paste these into Meta Dashboard → Instagram → API setup → <b>Configure webhooks</b>, then subscribe to <code>comments</code>, <code>messages</code> and <code>messaging_postbacks</code>.</p>
+      <dl id="webhook-info" class="kv"></dl>
+    </div>
+
+    <div class="card">
+      <h3>Checklist</h3>
+      <ul id="checklist" class="checklist"></ul>
+    </div>
+  </section>
+</main>
+
+<div id="toast"></div>
+<script src="/app.js"></script>
+</body>
+</html>
