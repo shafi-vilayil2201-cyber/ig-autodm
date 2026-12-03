@@ -209,6 +209,27 @@ try {
     assert.doesNotMatch(c, /replies/);
   });
 
+  await check('Unified login token (new Meta apps) → graph.facebook.com with the account id', async () => {
+    n = calls().length;
+    const r = await api('/instagram/connect', { token: 'EAAfakeSystemUser' });
+    assert.equal(r.status, 200, JSON.stringify(r.data));
+    assert.equal(r.data.login, 'unified');
+    assert.equal(r.data.username, 'your_account');
+    assert.equal(r.data.subscribed, true);
+    let c = since(n);
+    assert.match(c, /unified GET \/me\/assigned_instagram_accounts/);
+    assert.match(c, /unified POST \/17841400000000000\/subscribed_apps/);
+    assert.equal((await api('/status')).data.account.login, 'unified');
+
+    n = calls().length;
+    assert.equal((await api('/instagram/media')).data.data.length, 2);
+    await webhook(comment('c30', 'hi', { id: 'u3', username: 'lena' }, 'media_2'));
+    c = since(n);
+    assert.match(c, /unified GET \/17841400000000000\/media/);
+    assert.match(c, /unified POST \/17841400000000000\/messages.*"comment_id":"c30".*Presets/);
+    assert.doesNotMatch(c, /\/me\/messages/);
+  });
+
   await check('tokens are encrypted in the database', async () => {
     if (process.env.TEST_DATABASE_URL) return; // only inspect the embedded DB
     server.kill('SIGTERM');
@@ -216,7 +237,7 @@ try {
     const { PGlite } = await import('@electric-sql/pglite');
     const db = new PGlite(dataDir);
     const rows = (await db.query(`SELECT value::text AS v FROM settings`)).rows.map((r) => r.v).join(' ');
-    assert.doesNotMatch(rows, /IGAAfake/);
+    assert.doesNotMatch(rows, /IGAAfake|EAAfake/);
     assert.doesNotMatch(rows, new RegExp(APP_SECRET));
     assert.doesNotMatch(rows, /correct-horse-battery/);
     await db.close();

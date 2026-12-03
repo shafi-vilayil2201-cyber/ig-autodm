@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { getDb, schema } from './db';
 import { decrypt, encrypt, randomToken } from './crypto';
+import type { Conn, Login } from './instagram';
 
 export interface AdminSetting {
   passwordHash: string;
@@ -15,6 +16,7 @@ export interface InstagramSetting {
   name?: string;
   picture?: string;
   accountType?: string;
+  login?: Login; // missing on installs connected before Unified login support = 'instagram'
   tokenRefreshedAt: string;
 }
 
@@ -75,6 +77,18 @@ export async function getAccessToken(): Promise<string | null> {
   const ig = await getSetting('instagram');
   return ig ? decrypt(ig.tokenEnc) : null;
 }
+
+/** Everything an Instagram API call needs, or null when no account is connected. */
+export async function getConnection(): Promise<Conn | null> {
+  const ig = await getSetting('instagram');
+  return ig ? connectionFrom(ig) : null;
+}
+
+export const connectionFrom = (ig: InstagramSetting): Conn => ({
+  token: decrypt(ig.tokenEnc),
+  login: ig.login ?? 'instagram',
+  igId: ig.igUserId,
+});
 
 export async function getAppSecret(): Promise<string | null> {
   const m = await getSetting('meta');

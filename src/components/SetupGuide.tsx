@@ -69,31 +69,43 @@ export default function SetupGuide({ status: s, refresh, onCreateAutomation }: {
       <Step n={1} title="Create a Meta app and paste its secret" done={s.steps.appSecret} current={current === 'appSecret'}>
         <ol>
           <li>Make sure your Instagram is a <b>Business or Creator</b> account (Instagram → Settings → Account type and tools).</li>
-          <li>Open <a href="https://developers.facebook.com/apps" target="_blank" rel="noreferrer">developers.facebook.com/apps</a> → <b>Create app</b> → use case <b>Manage messaging &amp; content on Instagram</b>.</li>
-          <li>In the app, open <b>Instagram → API setup with Instagram login</b> and copy the <b>Instagram app secret</b>.</li>
+          <li>
+            In <a href="https://business.facebook.com/settings" target="_blank" rel="noreferrer">Meta Business settings → Accounts → Instagram accounts</a>,
+            add your Instagram account to your business portfolio.
+          </li>
+          <li>Open <a href="https://developers.facebook.com/apps" target="_blank" rel="noreferrer">developers.facebook.com/apps</a> → <b>Create app</b> → use case <b>Manage messaging &amp; content on Instagram</b>, connected to that business portfolio.</li>
+          <li>In the app, open <b>App settings → Basic</b> and copy the <b>App secret</b> (click Show).</li>
         </ol>
+        <p className="hint">Older apps that have <b>API setup with Instagram login</b>: use the <b>Instagram app secret</b> on that page instead.</p>
         <form className="row" onSubmit={(e) => { e.preventDefault(); run('secret', async () => { await api('/meta', { body: { appSecret: secret } }); setSecret(''); toast('App secret saved (encrypted)'); }); }}>
-          <input type="password" value={secret} onChange={(e) => setSecret(e.target.value)} placeholder="Instagram app secret" aria-label="Instagram app secret" autoComplete="off" />
+          <input type="password" value={secret} onChange={(e) => setSecret(e.target.value)} placeholder="App secret" aria-label="App secret" autoComplete="off" />
           <button className="primary" disabled={busy === 'secret' || !secret}>Save</button>
         </form>
         {err.secret && <p className="error">{err.secret}</p>}
       </Step>
 
       <Step n={2} title="Connect the webhook" done={s.steps.webhookVerified} current={current === 'webhookVerified'}>
-        <p>On the same Meta page, under <b>Configure webhooks</b>, paste these and click <b>Verify and save</b>:</p>
+        <p>
+          In the app, open <b>Use cases → Manage messaging &amp; content on Instagram → Customize → API setup with Unified login</b>.
+          Under <b>Configure webhooks</b>, paste these and click <b>Verify and save</b>:
+        </p>
         <dl className="kv">
           <Copyable label="Callback URL" value={s.webhookUrl} />
           <Copyable label="Verify token" value={s.verifyToken} />
         </dl>
-        <p>Then click <b>Subscribe</b> next to <code>comments</code>, <code>messages</code> and <code>messaging_postbacks</code>.</p>
+        <p>Then subscribe to <code>comments</code>, <code>messages</code> and <code>messaging_postbacks</code> (whichever of them the page lists).</p>
         <div><button type="button" onClick={() => refresh()}>I’ve done it, check again</button></div>
       </Step>
 
       <Step n={3} title="Connect your Instagram account" done={s.steps.connected} current={current === 'connected'}>
         <ol>
-          <li>Under <b>Generate access tokens</b>, click <b>Add account</b> and log in to Instagram.</li>
-          <li>Click <b>Generate token</b> and paste it here. It’s stored encrypted and refreshed automatically.</li>
+          <li>
+            Under <b>Configure your app</b>, click <b>Create new configuration</b>. Set token expiry to <b>Never</b>, pick your Instagram account,
+            and keep the permissions <code>instagram_basic</code>, <code>instagram_manage_comments</code> and <code>instagram_manage_messages</code>.
+          </li>
+          <li>Generate the token and paste it here. It’s stored encrypted. This kind of token doesn’t expire.</li>
         </ol>
+        <p className="hint">Older apps with <b>API setup with Instagram login</b>: use <b>Generate access tokens → Add account → Generate token</b> instead (IGAA… token, refreshed automatically).</p>
         <form className="row" onSubmit={(e) => {
           e.preventDefault();
           run('token', async () => {
@@ -103,7 +115,7 @@ export default function SetupGuide({ status: s, refresh, onCreateAutomation }: {
             if (r.subscribed !== true) throw new Error('Connected, but subscribing to webhooks failed: ' + r.subscribed);
           });
         }}>
-          <input type="password" value={token} onChange={(e) => setToken(e.target.value)} placeholder="Instagram access token (IGAA…)" aria-label="Instagram access token" autoComplete="off" />
+          <input type="password" value={token} onChange={(e) => setToken(e.target.value)} placeholder="Access token (EAA… or IGAA…)" aria-label="Access token" autoComplete="off" />
           <button className="primary" disabled={busy === 'token' || !token}>Connect</button>
         </form>
         {err.token && <p className="error">{err.token}</p>}
@@ -133,7 +145,13 @@ export default function SetupGuide({ status: s, refresh, onCreateAutomation }: {
         </p>
         <ol style={{ margin: 0, paddingLeft: 20 }}>
           <li>Meta → App settings → Basic → Privacy policy URL: <code>{s.privacyUrl}</code> <button type="button" className="link" onClick={() => copy(s.privacyUrl)}>Copy</button></li>
-          <li>App Review → request Advanced Access for <code>instagram_business_basic</code>, <code>instagram_business_manage_comments</code> and <code>instagram_business_manage_messages</code>. Meta asks for a short screen recording of the flow.</li>
+          <li>
+            App Review → request Advanced Access for the permissions you use:{' '}
+            {s.account?.login === 'instagram'
+              ? <><code>instagram_business_basic</code>, <code>instagram_business_manage_comments</code> and <code>instagram_business_manage_messages</code></>
+              : <><code>instagram_basic</code>, <code>instagram_manage_comments</code> and <code>instagram_manage_messages</code></>}
+            . Meta asks for a short screen recording of the flow.
+          </li>
           <li>Once approved, switch the app to <b>Live</b>.</li>
         </ol>
       </div>

@@ -16,7 +16,7 @@ export interface Status {
     eventReceived: boolean;
     automation: boolean;
   };
-  account: null | { username: string; name?: string; picture?: string; tokenRefreshedAt: string };
+  account: null | { username: string; name?: string; picture?: string; login: 'instagram' | 'unified'; tokenRefreshedAt: string };
   cronEnabled: boolean;
 }
 
@@ -42,7 +42,7 @@ export async function getStatus(headers: Headers): Promise<Status> {
       eventReceived: !!webhook.lastEventAt,
       automation: automations.some((a) => a.enabled),
     },
-    account: ig ? { username: ig.username, name: ig.name, picture: ig.picture, tokenRefreshedAt: ig.tokenRefreshedAt } : null,
+    account: ig ? { username: ig.username, name: ig.name, picture: ig.picture, login: ig.login ?? 'instagram', tokenRefreshedAt: ig.tokenRefreshedAt } : null,
     cronEnabled: !!process.env.CRON_SECRET,
   };
 }

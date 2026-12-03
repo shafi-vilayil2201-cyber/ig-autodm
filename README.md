@@ -77,18 +77,20 @@ This starts AutoDM and its own Postgres at http://localhost:3000. Put it behind 
 
 The Setup tab walks you through this with copy buttons. In short:
 
-1. Your Instagram must be a **Business or Creator** account.
-2. Create an app at [developers.facebook.com/apps](https://developers.facebook.com/apps) with the use case **Manage messaging & content on Instagram**.
-3. **Instagram → API setup with Instagram login**: copy the **Instagram app secret** into AutoDM.
-4. **Configure webhooks**: paste AutoDM’s callback URL and verify token, then subscribe to `comments`, `messages` and `messaging_postbacks`.
-5. **Generate access tokens**: add your account, generate a token and paste it into AutoDM.
+1. Your Instagram must be a **Business or Creator** account, added to your business portfolio in [Meta Business settings](https://business.facebook.com/settings) → Accounts → Instagram accounts.
+2. Create an app at [developers.facebook.com/apps](https://developers.facebook.com/apps) with the use case **Manage messaging & content on Instagram**, connected to that business portfolio.
+3. **App settings → Basic**: copy the **App secret** into AutoDM.
+4. **Use cases → Customize → API setup with Unified login → Configure webhooks**: paste AutoDM’s callback URL and verify token, then subscribe to `comments`, `messages` and `messaging_postbacks`.
+5. **Configure your app → Create new configuration**: token expiry **Never**, your Instagram account, permissions `instagram_basic`, `instagram_manage_comments` and `instagram_manage_messages`. Generate the token and paste it into AutoDM.
 6. In the Instagram app: **Settings → Messages and story replies → Message controls → Connected tools → Allow access to messages**.
+
+> **Older Meta apps** that still have **API setup with Instagram login** work too: use the **Instagram app secret** from that page and an Instagram token (**Generate access tokens**, starts with `IGAA`). AutoDM detects which kind of token you paste and refreshes Instagram-login tokens automatically.
 
 **Testing:** while the Meta app is in Development mode, only accounts added under **App roles → Instagram Testers** trigger automations.
 
 **Going live for everyone:**
 1. Add the privacy policy URL (`https://your-app/privacy`, built in).
-2. Request Advanced Access in **App Review** for `instagram_business_basic`, `instagram_business_manage_comments` and `instagram_business_manage_messages`. Meta asks for a short screen recording.
+2. Request Advanced Access in **App Review** for `instagram_basic`, `instagram_manage_comments` and `instagram_manage_messages` (older Instagram-login apps: the `instagram_business_…` versions). Meta asks for a short screen recording.
 3. Switch the app to **Live**.
 
 Every self-hosted copy needs its own Meta app. That’s how Instagram’s API works.
@@ -106,9 +108,9 @@ Every self-hosted copy needs its own Meta app. That’s how Instagram’s API wo
 | `SECRET_KEY` | yes | Encrypts tokens and signs logins. At least 32 characters (`openssl rand -hex 32`). |
 | `DATABASE_URL` | on Vercel/Docker | Postgres connection string. Leave empty locally to use the built-in database. |
 | `PUBLIC_URL` | with tunnels | Your public https address. Detected automatically on Vercel. |
-| `CRON_SECRET` | no | Enables the daily token refresh on Vercel. Without it, the token is refreshed while comments come in. |
+| `CRON_SECRET` | no | Enables the daily token refresh on Vercel (Instagram-login tokens only; Unified login tokens don't expire). Without it, the token is refreshed while comments come in. |
 | `DRY_RUN` | no | `1` fakes all Instagram calls. |
-| `GRAPH_VERSION` | no | Instagram API version (default `v23.0`). |
+| `GRAPH_VERSION` | no | Graph API version (default `v23.0`). |
 
 Everything else (password, Meta app secret, Instagram token) is set in the dashboard and stored encrypted.
 

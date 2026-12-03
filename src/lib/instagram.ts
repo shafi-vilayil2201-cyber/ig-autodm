@@ -1,6 +1,25 @@
-// Thin client for the Instagram API with Instagram Login (graph.instagram.com).
+// Thin client for the Instagram API. Works with both Meta setups:
+//  - "unified": API setup with Unified login. The only one Meta offers new apps (since late 2026).
+//    graph.facebook.com, a system-user token (EAA…) that doesn't expire, paths use the account id.
+//  - "instagram": API setup with Instagram login (older apps). graph.instagram.com, an Instagram
+//    user token (IGAA…) that lasts 60 days and is refreshed, paths use /me.
+// Webhook payloads and signatures are the same in both.
 // Docs: https://developers.facebook.com/docs/instagram-platform
 import { graphVersion, isDryRun } from './env';
+
+export type Login = 'instagram' | 'unified';
+/** Instagram-login tokens start with "IG"; Unified login gives a Facebook system-user token (EAA…). */
+export const loginFor = (token: string): Login => (/^IG/.test(token) ? 'instagram' : 'unified');
+
+/** What every call needs: the token, which setup it's from, and the Instagram account id. */
+export interface Conn {
+  token: string;
+  login: Login;
+  igId: string;
+}
+const host = (login: Login) => (login === 'unified' ? 'graph.facebook.com' : 'graph.instagram.com');
+/** The connected account in API paths. On Unified login /me is the system user, not the account. */
+const owner = (c: Conn) => (c.login === 'unified' ? `/${c.igId}` : '/me');
 
 export class GraphError extends Error {
   constructor(message: string, public status: number, public data?: unknown) {
@@ -14,12 +33,12 @@ export type Message = { text: string } | { attachment: unknown };
 async function request<T = Record<string, unknown>>(
   method: 'GET' | 'POST',
   path: string,
-  token: string,
+  { token, login }: Pick<Conn, 'token' | 'login'>,
   { query = {}, body }: { query?: Query; body?: unknown } = {}
 ): Promise<T> {
-  if (isDryRun()) return dryResponse(method, path, query, body) as T;
+  if (isDryRun()) return dryResponse(method, path, query, body, login) as T;
 
-  const url = new URL(`https://graph.instagram.com/${graphVersion()}${path}`);
+  const url = new URL(`https://${host(login)}/${graphVersion()}${path}`);
   for (const [k, v] of Object.entries(query)) url.searchParams.set(k, v);
   const res = await fetch(url, {
     method,
@@ -35,17 +54,52 @@ async function request<T = Record<string, unknown>>(
 
 // ---- Account ---------------------------------------------------------------------
 
-export interface Me {
-  id: string;
-  user_id: string;
+export interface Account {
+  igUserId: string;     // Instagram account id (the one webhooks use)
+  appScopedId?: string; // Instagram-login only: the app-scoped id /me returns
   username: string;
   name?: string;
-  profile_picture_url?: string;
-  account_type?: string;
+  picture?: string;
+  accountType?: string;
 }
 
-export const getMe = (token: string) =>
-  request<Me>('GET', '/me', token, { query: { fields: 'user_id,username,name,profile_picture_url,account_type' } });
+const ACCOUNT_FIELDS = 'username,name,profile_picture_url';
+
+/** Who does this token belong to? Throws a readable error if it has no Instagram account. */
+export async function lookupAccount(token: string): Promise<{ login: Login; account: Account }> {
+  const login = loginFor(token);
+  const t = { token, login };
+  if (login === 'instagram') {
+    const me = await request<{ id: string; user_id: string; username: string; name?: string; profile_picture_url?: string; account_type?: string }>(
+      'GET', '/me', t, { query: { fields: 'user_id,account_type,' + ACCOUNT_FIELDS } });
+    return { login, account: { igUserId: me.user_id, appScopedId: me.id, username: me.username, name: me.name, picture: me.profile_picture_url, accountType: me.account_type } };
+  }
+
+  // Unified login: the Instagram accounts this system user was given in the configuration.
+  let igId: string | undefined;
+  try {
+    const r = await request<{ data?: { id: string }[] }>('GET', '/me/assigned_instagram_accounts', t, { query: { fields: 'id,username' } });
+    igId = r.data?.[0]?.id;
+  } catch {
+    // Older tokens: find the account through a Facebook Page instead.
+  }
+  if (!igId) {
+    const r = await request<{ data?: { instagram_business_account?: { id: string } }[] }>('GET', '/me/accounts', t, {
+      query: { fields: 'instagram_business_account' },
+    }).catch(() => ({ data: [] }));
+    igId = r.data?.find((p) => p.instagram_business_account)?.instagram_business_account?.id;
+  }
+  if (!igId) {
+    throw new GraphError(
+      'this token has no Instagram account. In Meta, edit the configuration and pick your Instagram account under the assets, then generate a new token.',
+      400
+    );
+  }
+  const a = await request<{ id: string; username: string; name?: string; profile_picture_url?: string }>('GET', `/${igId}`, t, {
+    query: { fields: 'id,' + ACCOUNT_FIELDS },
+  });
+  return { login, account: { igUserId: a.id, username: a.username, name: a.name, picture: a.profile_picture_url } };
+}
 
 export interface Media {
   id: string;
@@ -58,15 +112,15 @@ export interface Media {
   timestamp?: string;
 }
 
-export const listMedia = (token: string) =>
-  request<{ data: Media[] }>('GET', '/me/media', token, {
+export const listMedia = (c: Conn) =>
+  request<{ data: Media[] }>('GET', `${owner(c)}/media`, c, {
     query: { fields: 'id,caption,media_type,media_product_type,media_url,thumbnail_url,permalink,timestamp', limit: '60' },
   });
 
-export const subscribeWebhooks = (token: string) =>
-  request('POST', '/me/subscribed_apps', token, { query: { subscribed_fields: 'comments,messages,messaging_postbacks' } });
+export const subscribeWebhooks = (c: Conn) =>
+  request('POST', `${owner(c)}/subscribed_apps`, c, { query: { subscribed_fields: 'comments,messages,messaging_postbacks' } });
 
-/** Long-lived tokens last 60 days; refreshing (once older than 24h) gives another 60. */
+/** Instagram-login tokens last 60 days; refreshing (once older than 24h) gives another 60. Unified tokens don't expire. */
 export async function refreshToken(token: string): Promise<{ access_token: string; expires_in: number }> {
   if (isDryRun()) return { access_token: token, expires_in: 5184000 };
   const url = new URL('https://graph.instagram.com/refresh_access_token');
@@ -81,20 +135,20 @@ export async function refreshToken(token: string): Promise<{ access_token: strin
 // ---- Messaging ---------------------------------------------------------------------
 
 /** DM in response to a comment. One per comment, within 7 days of it. */
-export const privateReply = (token: string, commentId: string, message: Message) =>
-  request('POST', '/me/messages', token, { body: { recipient: { comment_id: commentId }, message } });
+export const privateReply = (c: Conn, commentId: string, message: Message) =>
+  request('POST', `${owner(c)}/messages`, c, { body: { recipient: { comment_id: commentId }, message } });
 
 /** DM to someone who messaged or tapped a button in the last 24 hours. */
-export const sendMessage = (token: string, userId: string, message: Message) =>
-  request('POST', '/me/messages', token, { body: { recipient: { id: userId }, message } });
+export const sendMessage = (c: Conn, userId: string, message: Message) =>
+  request('POST', `${owner(c)}/messages`, c, { body: { recipient: { id: userId }, message } });
 
 /** Public reply under a comment. */
-export const replyToComment = (token: string, commentId: string, text: string) =>
-  request('POST', `/${commentId}/replies`, token, { query: { message: text } });
+export const replyToComment = (c: Conn, commentId: string, text: string) =>
+  request('POST', `/${commentId}/replies`, c, { query: { message: text } });
 
 /** Works once the person has messaged the account (e.g. tapped the opening-DM button). */
-export const getUserProfile = (token: string, userId: string) =>
-  request<{ username?: string; name?: string; is_user_follow_business?: boolean }>('GET', `/${userId}`, token, {
+export const getUserProfile = (c: Conn, userId: string) =>
+  request<{ username?: string; name?: string; is_user_follow_business?: boolean }>('GET', `/${userId}`, c, {
     query: { fields: 'name,username,is_user_follow_business' },
   });
 
@@ -110,11 +164,13 @@ export const urlButton = (title: string, url: string): Button => ({ type: 'web_u
 
 // ---- DRY_RUN fakes (tests and demos) --------------------------------------------------
 
-function dryResponse(method: string, path: string, query: Query, body: unknown) {
-  console.log(`[DRY_RUN] ${method} ${path} ${JSON.stringify(body ?? query)}`);
+function dryResponse(method: string, path: string, query: Query, body: unknown, login: Login) {
+  console.log(`[DRY_RUN] ${login} ${method} ${path} ${JSON.stringify(body ?? query)}`);
   const b = body as { recipient?: { id?: string } } | undefined;
-  if (path === '/me') return { id: '1000', user_id: '17841400000000000', username: 'your_account', name: 'Your Account', account_type: 'BUSINESS' };
-  if (path === '/me/media') {
+  const account = { username: 'your_account', name: 'Your Account', account_type: 'BUSINESS' };
+  if (path === '/me') return { id: '1000', user_id: '17841400000000000', ...account };
+  if (path === '/me/assigned_instagram_accounts') return { data: [{ id: '17841400000000000', username: account.username }] };
+  if (path.endsWith('/media')) {
     const now = new Date().toISOString();
     return {
       data: [
@@ -123,8 +179,8 @@ function dryResponse(method: string, path: string, query: Query, body: unknown) 
       ],
     };
   }
-  if (path === '/me/subscribed_apps') return { success: true };
-  if (path === '/me/messages') return { recipient_id: b?.recipient?.id || 'igsid_dry', message_id: 'm_dry' };
+  if (path.endsWith('/subscribed_apps')) return { success: true };
+  if (path.endsWith('/messages')) return { recipient_id: b?.recipient?.id || 'igsid_dry', message_id: 'm_dry' };
   if (path.endsWith('/replies')) return { id: 'reply_dry' };
   if (query.fields?.includes('is_user_follow_business')) {
     // Users whose id starts with "nofollow" don't follow on the first check, then do.
@@ -132,6 +188,7 @@ function dryResponse(method: string, path: string, query: Query, body: unknown) 
     const seen = (dryFollowChecks[id] = (dryFollowChecks[id] ?? 0) + 1);
     return { username: 'commenter', name: 'Commenter', is_user_follow_business: !(id.startsWith('nofollow') && seen === 1) };
   }
+  if (path === '/17841400000000000') return { id: '17841400000000000', ...account };
   return {};
 }
 

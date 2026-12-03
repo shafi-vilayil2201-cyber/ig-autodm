@@ -43,8 +43,11 @@ export default function AccountSettings({ status: s, refresh }: { status: Status
         <div className="card">
           <h3>Instagram</h3>
           <p>
-            Connected as <b>@{s.account.username}</b>. Token last refreshed {new Date(s.account.tokenRefreshedAt).toLocaleDateString()}
-            {s.cronEnabled ? ' (refreshed daily).' : ' (refreshed automatically while comments come in).'}
+            Connected as <b>@{s.account.username}</b>.{' '}
+            {s.account.login === 'unified'
+              ? 'Unified login token (doesn’t expire).'
+              : <>Token last refreshed {new Date(s.account.tokenRefreshedAt).toLocaleDateString()}
+                {s.cronEnabled ? ' (refreshed daily).' : ' (refreshed automatically while comments come in).'}</>}
           </p>
           <div className="row">
             <button onClick={resubscribe}>Re-subscribe webhooks</button>

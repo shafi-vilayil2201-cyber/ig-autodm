@@ -12,12 +12,12 @@ import { and, eq, lt, sql } from 'drizzle-orm';
 import { getDb, schema } from './db';
 import * as ig from './instagram';
 import { listAutomations, type Automation } from './automations';
-import { getAccessToken, getSetting, setSetting, updateSetting, type InstagramSetting } from './settings';
+import { connectionFrom, getAccessToken, getSetting, setSetting, updateSetting, type InstagramSetting } from './settings';
 
 const DAY = 24 * 3600 * 1000;
 
 interface Ctx {
-  token: string;
+  conn: ig.Conn;
   me: InstagramSetting;
   baseUrl: string;
   automations: Automation[];
@@ -155,7 +155,7 @@ async function deliver(ctx: Ctx, a: Automation, p: Person) {
   if (a.followGate.enabled) {
     let follows = true;
     try {
-      const prof = await ig.getUserProfile(ctx.token, p.id);
+      const prof = await ig.getUserProfile(ctx.conn, p.id);
       follows = !!prof.is_user_follow_business;
       p.username ||= prof.username;
       p.name ||= prof.name;
@@ -165,7 +165,7 @@ async function deliver(ctx: Ctx, a: Automation, p: Person) {
     }
     if (!follows) {
       const m = followMessage(ctx, a, p);
-      await sendRich((msg) => ig.sendMessage(ctx.token, p.id, msg), m.rich, m.plain);
+      await sendRich((msg) => ig.sendMessage(ctx.conn, p.id, msg), m.rich, m.plain);
       await setPending(p.id, a.id, 'follow');
       await bump(a.id, 'followAsks');
       await log('follow_ask', { automation: a.name, username: p.username || p.id });
@@ -173,7 +173,7 @@ async function deliver(ctx: Ctx, a: Automation, p: Person) {
     }
   }
   const m = finalMessage(ctx, a, p);
-  await sendRich((msg) => ig.sendMessage(ctx.token, p.id, msg), m.rich, m.plain);
+  await sendRich((msg) => ig.sendMessage(ctx.conn, p.id, msg), m.rich, m.plain);
   await markDelivered(a, p);
 }
 
@@ -213,7 +213,7 @@ async function handleComment(ctx: Ctx, v: CommentValue) {
 
   if (a.publicReply.enabled && a.publicReply.texts.length) {
     try {
-      await ig.replyToComment(ctx.token, v.id, fill(pick(a.publicReply.texts), p));
+      await ig.replyToComment(ctx.conn, v.id, fill(pick(a.publicReply.texts), p));
       await log('public_reply', { automation: a.name, username: p.username });
     } catch (e) {
       await log('error', { automation: a.name, username: p.username, detail: 'Public reply failed: ' + (e as Error).message });
@@ -221,7 +221,7 @@ async function handleComment(ctx: Ctx, v: CommentValue) {
   }
 
   try {
-    const send = (msg: ig.Message) => ig.privateReply(ctx.token, v.id!, msg);
+    const send = (msg: ig.Message) => ig.privateReply(ctx.conn, v.id!, msg);
     if (a.opening.enabled) {
       const m = openingMessage(a, p);
       await sendRich(send, m.rich, m.plain);
@@ -280,7 +280,7 @@ async function handleMessaging(ctx: Ctx, ev: MessagingEvent) {
     }
     if (a.opening.enabled) {
       const m = openingMessage(a, p);
-      await sendRich((msg) => ig.sendMessage(ctx.token, senderId, msg), m.rich, m.plain);
+      await sendRich((msg) => ig.sendMessage(ctx.conn, senderId, msg), m.rich, m.plain);
       await setPending(senderId, a.id, 'opening');
       await log('opening_sent', { automation: a.name, username: senderId });
     } else {
@@ -301,9 +301,9 @@ export async function processWebhook(body: WebhookBody, baseUrl: string) {
   if (body.object !== 'instagram') return;
   await updateSetting('webhook', { lastEventAt: new Date().toISOString() });
 
-  const [me, token] = await Promise.all([getSetting('instagram'), getAccessToken()]);
-  if (!me || !token) return;
-  const ctx: Ctx = { me, token, baseUrl, automations: await listAutomations() };
+  const me = await getSetting('instagram');
+  if (!me) return;
+  const ctx: Ctx = { me, conn: connectionFrom(me), baseUrl, automations: await listAutomations() };
 
   for (const entry of body.entry ?? []) {
     for (const change of entry.changes ?? []) {
@@ -317,11 +317,11 @@ export async function processWebhook(body: WebhookBody, baseUrl: string) {
 
 // ---- Housekeeping ----------------------------------------------------------------------------------
 
-/** Refresh the Instagram token when it's more than 5 days old (it expires after 60). */
+/** Refresh an Instagram-login token when it's more than 5 days old (it expires after 60). Unified login tokens don't expire. */
 export async function maybeRefreshToken(force = false) {
   const me = await getSetting('instagram');
   const token = await getAccessToken();
-  if (!me || !token) return;
+  if (!me || !token || ig.loginFor(token) === 'unified') return;
   if (!force && Date.now() - new Date(me.tokenRefreshedAt).getTime() < 5 * DAY) return;
   try {
     const r = await ig.refreshToken(token);
