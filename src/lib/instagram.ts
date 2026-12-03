@@ -120,6 +120,33 @@ export const listMedia = (c: Conn) =>
 export const subscribeWebhooks = (c: Conn) =>
   request('POST', `${owner(c)}/subscribed_apps`, c, { query: { subscribed_fields: 'comments,messages,messaging_postbacks' } });
 
+export interface Check {
+  check: string;
+  ok: boolean;
+  result: unknown;
+}
+
+/**
+ * What Meta itself reports about this connection, for the dashboard's "Run diagnostics".
+ * Each check runs on its own so one failure doesn't hide the others.
+ */
+export async function diagnose(c: Conn): Promise<Check[]> {
+  const run = async (check: string, fn: () => Promise<unknown>): Promise<Check> => {
+    try {
+      return { check, ok: true, result: await fn() };
+    } catch (e) {
+      return { check, ok: false, result: (e as Error).message };
+    }
+  };
+  return Promise.all([
+    run('Account', () => request('GET', c.login === 'unified' ? `/${c.igId}` : '/me', c, { query: { fields: 'id,username' } })),
+    run('Webhook fields this account sends to the app', () => request('GET', `${owner(c)}/subscribed_apps`, c)),
+    run('Latest DM threads Meta can see', () =>
+      request('GET', `${owner(c)}/conversations`, c, { query: { platform: 'instagram', fields: 'updated_time', limit: '3' } })),
+    ...(c.login === 'unified' ? [run('Token permissions', () => request('GET', '/me/permissions', c))] : []),
+  ]);
+}
+
 /** Instagram-login tokens last 60 days; refreshing (once older than 24h) gives another 60. Unified tokens don't expire. */
 export async function refreshToken(token: string): Promise<{ access_token: string; expires_in: number }> {
   if (isDryRun()) return { access_token: token, expires_in: 5184000 };
@@ -179,7 +206,8 @@ function dryResponse(method: string, path: string, query: Query, body: unknown, 
       ],
     };
   }
-  if (path.endsWith('/subscribed_apps')) return { success: true };
+  if (path.endsWith('/subscribed_apps')) return method === 'GET' ? { data: [{ subscribed_fields: ['comments', 'messages', 'messaging_postbacks'] }] } : { success: true };
+  if (path.endsWith('/conversations') || path === '/me/permissions') return { data: [] };
   if (path.endsWith('/messages')) return { recipient_id: b?.recipient?.id || 'igsid_dry', message_id: 'm_dry' };
   if (path.endsWith('/replies')) return { id: 'reply_dry' };
   if (query.fields?.includes('is_user_follow_business')) {

@@ -230,6 +230,14 @@ try {
     assert.doesNotMatch(c, /\/me\/messages/);
   });
 
+  await check('diagnostics report what Meta sees, without the token', async () => {
+    const r = await api('/instagram/diagnose', {});
+    assert.equal(r.status, 200, JSON.stringify(r.data));
+    assert.equal(r.data.login, 'unified');
+    assert.ok(r.data.checks.length >= 3 && r.data.checks.every((c) => c.ok), JSON.stringify(r.data));
+    assert.doesNotMatch(JSON.stringify(r.data), /EAAfake/);
+  });
+
   await check('tokens are encrypted in the database', async () => {
     if (process.env.TEST_DATABASE_URL) return; // only inspect the embedded DB
     server.kill('SIGTERM');

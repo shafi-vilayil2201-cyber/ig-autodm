@@ -170,3 +170,6 @@ table.log { width: 100%; border-collapse: collapse; font-size: 14px; }
   main { padding: 18px 16px; }
   .kv { grid-template-columns: 1fr; }
 }
+
+.diag { margin-top: 14px; display: grid; gap: 10px; }
+.diag pre { margin: 4px 0 0; padding: 10px; background: #f6f6f8; border-radius: 8px; font-size: 12px; overflow-x: auto; white-space: pre-wrap; word-break: break-word; }

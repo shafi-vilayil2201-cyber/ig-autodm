@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import type { Check } from '@/lib/instagram';
 import type { Status } from '@/lib/status';
 import { api, toast } from './api';
 
@@ -7,6 +8,19 @@ export default function AccountSettings({ status: s, refresh }: { status: Status
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [msg, setMsg] = useState('');
+  const [diag, setDiag] = useState<{ login: string; checks: Check[] } | null>(null);
+  const [diagBusy, setDiagBusy] = useState(false);
+
+  async function runDiagnostics() {
+    setDiagBusy(true);
+    try {
+      setDiag(await api('/instagram/diagnose', { body: {} }));
+    } catch (e) {
+      alert((e as Error).message);
+    } finally {
+      setDiagBusy(false);
+    }
+  }
 
   async function changePassword(e: React.FormEvent) {
     e.preventDefault();
@@ -51,8 +65,20 @@ export default function AccountSettings({ status: s, refresh }: { status: Status
           </p>
           <div className="row">
             <button onClick={resubscribe}>Re-subscribe webhooks</button>
+            <button onClick={runDiagnostics} disabled={diagBusy}>{diagBusy ? 'Checking…' : 'Run diagnostics'}</button>
             <button className="danger" onClick={disconnect}>Disconnect</button>
           </div>
+          {diag && (
+            <div className="diag">
+              <p className="hint">What Meta reports ({diag.login === 'unified' ? 'Unified login' : 'Instagram login'}). Share this when asking for help; it contains no tokens.</p>
+              {diag.checks.map((c) => (
+                <div key={c.check}>
+                  <b>{c.ok ? '✓' : '✗'} {c.check}</b>
+                  <pre>{typeof c.result === 'string' ? c.result : JSON.stringify(c.result, null, 2)}</pre>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
       <div className="card">
