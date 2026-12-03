@@ -173,3 +173,4 @@ table.log { width: 100%; border-collapse: collapse; font-size: 14px; }
 
 .diag { margin-top: 14px; display: grid; gap: 10px; }
 .diag pre { margin: 4px 0 0; padding: 10px; background: #f6f6f8; border-radius: 8px; font-size: 12px; overflow-x: auto; white-space: pre-wrap; word-break: break-word; }
+.log .fix { margin-top: 4px; color: #6b4e00; background: #fff7e0; border-radius: 6px; padding: 4px 8px; }

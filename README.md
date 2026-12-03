@@ -77,16 +77,17 @@ This starts AutoDM and its own Postgres at http://localhost:3000. Put it behind 
 
 The Setup tab walks you through this with copy buttons. In short:
 
-1. Your Instagram must be a **Business or Creator** account, added to your business portfolio in [Meta Business settings](https://business.facebook.com/settings) → Accounts → Instagram accounts.
+1. Your Instagram must be a **Business or Creator** account, added to your business portfolio in [Meta Business settings](https://business.facebook.com/settings) → Accounts → Instagram accounts, and **not linked to a Facebook Page** (see [Troubleshooting](#troubleshooting)).
 2. Create an app at [developers.facebook.com/apps](https://developers.facebook.com/apps) with the use case **Manage messaging & content on Instagram**, connected to that business portfolio.
 3. **App settings → Basic**: copy the **App secret** into AutoDM.
 4. **Use cases → Customize → API setup with Unified login → Configure webhooks**: paste AutoDM’s callback URL and verify token, then subscribe to `comments`, `messages` and `messaging_postbacks`.
-5. **Configure your app → Create new configuration**: token expiry **Never**, your Instagram account, permissions `instagram_basic`, `instagram_manage_comments` and `instagram_manage_messages`. Generate the token and paste it into AutoDM.
-6. In the Instagram app: **Settings → Messages and story replies → Message controls → Connected tools → Allow access to messages**.
+5. **Configure your app → Create new configuration → Create from template** (system-user token that never expires, with the Instagram permissions).
+6. **Generate access tokens → Add account**: log in with your Instagram. This also makes it an Instagram Tester. Click **Generate token** and paste it (`EAA…`) into AutoDM.
+7. In the Instagram app: **Settings and activity → Messages and story replies → Message controls → Connected tools → Allow access to messages**.
 
 > **Older Meta apps** that still have **API setup with Instagram login** work too: use the **Instagram app secret** from that page and an Instagram token (**Generate access tokens**, starts with `IGAA`). AutoDM detects which kind of token you paste and refreshes Instagram-login tokens automatically.
 
-**Testing:** while the Meta app is in Development mode, only accounts added under **App roles → Instagram Testers** trigger automations.
+**Testing:** until App Review approves the app, only accounts with a role on it count, for DMs and button taps too. In **App roles → Roles → Add people → Instagram Tester**, add your own account *and* a second account to test with, then accept each invite while logged in as that account at [instagram.com/accounts/manage_access](https://www.instagram.com/accounts/manage_access/) → **Tester invitations**.
 
 **Going live for everyone:**
 1. Add the privacy policy URL (`https://your-app/privacy`, built in).
@@ -94,6 +95,17 @@ The Setup tab walks you through this with copy buttons. In short:
 3. Switch the app to **Live**.
 
 Every self-hosted copy needs its own Meta app. That’s how Instagram’s API works.
+
+## Troubleshooting
+
+**Comments work, but DMs or button taps never arrive.** Meta drops these without any error. Check in this order:
+
+1. **The Instagram account is linked to a Facebook Page.** Meta then routes DMs through the Page, and AutoDM (which subscribes the Instagram account) never sees them. Disconnect the Page in the Instagram app (**Edit profile → Page**), then click **Re-subscribe webhooks** in AutoDM’s Setup tab.
+2. **“Allow access to messages” is off.** Unlinking a Page can switch it off. The Activity tab then shows `(#200) The account owner has disabled access to Instagram Direct Messaging…`.
+3. **The person messaging has no role on the app.** Until App Review, they must be an accepted Instagram Tester.
+4. **Run diagnostics** in Setup → Account. It shows what Meta reports: the webhook fields your account sends (`messages` and `messaging_postbacks` should be there), the latest DM threads Meta sees, and your token’s permissions. Meta’s **Test** button next to `messages` checks that Meta can reach AutoDM at all.
+
+**An error in the Activity tab.** AutoDM shows a hint under the common ones (message access off, 24-hour window, missing permission, expired token, rate limits).
 
 ## Instagram rules to know
 

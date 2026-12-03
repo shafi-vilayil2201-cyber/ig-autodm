@@ -70,6 +70,10 @@ export default function SetupGuide({ status: s, refresh, onCreateAutomation }: {
         <ol>
           <li>Make sure your Instagram is a <b>Business or Creator</b> account (Instagram → Settings → Account type and tools).</li>
           <li>
+            Make sure it’s <b>not linked to a Facebook Page</b> (Instagram app → Edit profile → Page). With a Page linked, Meta sends comments
+            but never DMs or button taps. If one is linked, disconnect it.
+          </li>
+          <li>
             In <a href="https://business.facebook.com/settings" target="_blank" rel="noreferrer">Meta Business settings → Accounts → Instagram accounts</a>,
             add your Instagram account to your business portfolio.
           </li>
@@ -99,11 +103,11 @@ export default function SetupGuide({ status: s, refresh, onCreateAutomation }: {
 
       <Step n={3} title="Connect your Instagram account" done={s.steps.connected} current={current === 'connected'}>
         <ol>
+          <li>Under <b>1. Configure your app</b>, click <b>Create new configuration → Create from template</b>.</li>
           <li>
-            Under <b>Configure your app</b>, click <b>Create new configuration</b>. Set token expiry to <b>Never</b>, pick your Instagram account,
-            and keep the permissions <code>instagram_basic</code>, <code>instagram_manage_comments</code> and <code>instagram_manage_messages</code>.
+            Under <b>2. Generate access tokens</b>, click <b>Add account</b> and log in with your Instagram (this also makes it an Instagram Tester).
+            Then click <b>Generate token</b> and paste it here. It starts with <code>EAA</code>, is stored encrypted and doesn’t expire.
           </li>
-          <li>Generate the token and paste it here. It’s stored encrypted. This kind of token doesn’t expire.</li>
         </ol>
         <p className="hint">Older apps with <b>API setup with Instagram login</b>: use <b>Generate access tokens → Add account → Generate token</b> instead (IGAA… token, refreshed automatically).</p>
         <form className="row" onSubmit={(e) => {
@@ -123,12 +127,19 @@ export default function SetupGuide({ status: s, refresh, onCreateAutomation }: {
 
       <Step n={4} title="Allow messages and send a test comment" done={s.steps.eventReceived} current={current === 'eventReceived'}>
         <ol>
-          <li>On your phone: Instagram → <b>Settings → Messages and story replies → Message controls → Connected tools</b> → turn on <b>Allow access to messages</b>.</li>
           <li>
-            While your Meta app is in Development mode, only accounts added to it can trigger automations. Add a second account under
-            <b> App roles → Roles → Instagram Testers</b> and accept the invite in that account.
+            On your phone: Instagram → <b>Settings and activity → Messages and story replies → Message controls → Connected tools</b> → turn on
+            <b> Allow access to messages</b>. Check it again if you ever unlink a Facebook Page; that can switch it off.
           </li>
-          <li>Comment on one of your posts from that account. This step ticks off when the first comment arrives.</li>
+          <li>
+            While your Meta app isn’t approved yet, only accounts with a role on it count. In Meta, open <b>App roles → Roles → Add people →
+            Instagram Tester</b> and add <b>both</b> your own account and a second account to test with.
+          </li>
+          <li>
+            Accept each invite <b>while logged in as that account</b>: <a href="https://www.instagram.com/accounts/manage_access/" target="_blank" rel="noreferrer">instagram.com/accounts/manage_access</a>
+            {' '}→ <b>Tester invitations</b>.
+          </li>
+          <li>Comment on one of your posts from the second account. This step ticks off when the first comment arrives.</li>
         </ol>
         <div><button type="button" onClick={() => refresh()}>Check again</button></div>
       </Step>
@@ -137,6 +148,18 @@ export default function SetupGuide({ status: s, refresh, onCreateAutomation }: {
         <p>Choose a trigger, write your messages and paste your link.</p>
         <div><button type="button" className="primary" onClick={onCreateAutomation}>+ New automation</button></div>
       </Step>
+
+      <div className="card">
+        <h3>Comments work, but DMs or button taps don’t?</h3>
+        <p className="muted" style={{ marginBottom: 8 }}>Meta drops these without any error. Check, in this order:</p>
+        <ol style={{ margin: 0, paddingLeft: 20 }}>
+          <li>Your Instagram isn’t linked to a Facebook Page (Instagram app → Edit profile → Page).</li>
+          <li><b>Allow access to messages</b> is on (step 4).</li>
+          <li>The account sending the DM is an accepted <b>Instagram Tester</b> (step 4).</li>
+          <li>Click <b>Re-subscribe webhooks</b> below, then <b>Run diagnostics</b>: <code>messages</code> and <code>messaging_postbacks</code> should be listed.</li>
+          <li>The <b>Activity</b> tab shows any error Instagram returned, with a hint on how to fix it.</li>
+        </ol>
+      </div>
 
       <div className="card">
         <h3>Going live for everyone</h3>

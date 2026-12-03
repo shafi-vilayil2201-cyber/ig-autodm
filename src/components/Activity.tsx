@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { errorHint } from '@/lib/errorHints';
 import { api } from './api';
 
 interface Log { id: number; at: string; type: string; automation: string | null; username: string | null; detail: string | null }
@@ -33,7 +34,10 @@ export default function Activity() {
                 <td><span className={`ev ${l.type}`}>{LABEL[l.type] || l.type}</span></td>
                 <td>{l.automation}</td>
                 <td>{l.username && (/^\d+$/.test(l.username) ? l.username : '@' + l.username)}</td>
-                <td>{l.detail}</td>
+                <td>
+                  {l.detail}
+                  {l.type === 'error' && errorHint(l.detail) && <div className="hint fix">💡 {errorHint(l.detail)}</div>}
+                </td>
               </tr>
             ))}
           </tbody>
