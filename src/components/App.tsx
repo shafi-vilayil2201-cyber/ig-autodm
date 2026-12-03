@@ -17,7 +17,10 @@ export default function App({ initialStatus, initialAutomations }: { initialStat
   const progress = setupProgress(status);
   const [tab, setTab] = useState<Tab>(progress.done < progress.total - 1 ? 'setup' : 'automations');
 
-  useEffect(() => window.scrollTo(0, 0), [tab, editing === null]);
+  // Braces matter: newer browsers return a Promise from scrollTo, and React would call it as a cleanup.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [tab, editing === null]);
 
   const refreshStatus = useCallback(async () => setStatus(await api<Status>('/status')), []);
   const refreshAutomations = useCallback(async () => setAutomations(await api<Automation[]>('/automations')), []);
