@@ -9,17 +9,6 @@ It uses Instagram’s official API (the same one ManyChat and SuperProfile use),
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fshafi-vilayil2201-cyber%2Fpolichu&env=SECRET_KEY,CRON_SECRET&envDescription=SECRET_KEY%3A%20random%2064-character%20value%20(openssl%20rand%20-hex%2032).%20CRON_SECRET%3A%20any%20random%20value.&envLink=https%3A%2F%2Fgithub.com%2Fshafi-vilayil2201-cyber%2Fpolichu%23deploy-to-vercel&project-name=polichu&repository-name=polichu)
 
 
-<div align="center">
-
-☕ Support Open Source Development
-
-If you find Polichu useful, consider supporting its development!
-
-<a href="https://buymeacoffee.com/shafivilay1" target="_blank">
-  <img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png"
-       alt="Buy Me a Coffee" width="200">
-</a>
-</div>
 ## What it does
 
 **Comment & DM automations**
@@ -198,21 +187,6 @@ More in [docs/troubleshooting.md](docs/troubleshooting.md).
 | `AI_MODEL` | no | Claude model for comment sorting and summaries (default `claude-haiku-5-5`). |
 
 Everything else (password, Meta app secret, Instagram token, Anthropic key) is set in the dashboard and stored encrypted.
-
-☕ Support the Project
-
-If Polichu saves you time or helps your business, consider supporting its development.
-
-Your support helps us maintain the project, build new features and keep it open source.
-
-<a href="https://buymeacoffee.com/shafivilay1" target="_blank">
-  <img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png"
-       alt="Buy Me a Coffee" width="200">
-</a>
-
-Every contribution is appreciated!
-
-Want to contribute code instead? PRs are always welcome!
 
 ## Roadmap & contributing
 
