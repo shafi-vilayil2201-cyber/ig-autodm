@@ -195,6 +195,24 @@ export async function accountOverview(c: Conn): Promise<{ followers?: number; po
   return out;
 }
 
+// ---- Publishing (needs instagram_content_publish / instagram_business_content_publish) --------
+
+/** Step 1: Instagram downloads the image or video from a public URL into a "container". */
+export const createContainer = (c: Conn, p: { kind: 'image' | 'reel'; url: string; caption: string }) =>
+  request<{ id: string }>('POST', `${owner(c)}/media`, c, {
+    body: p.kind === 'reel'
+      ? { media_type: 'REELS', video_url: p.url, caption: p.caption, share_to_feed: true }
+      : { image_url: p.url, caption: p.caption },
+  });
+
+/** Videos take a while to process: FINISHED, IN_PROGRESS, ERROR, EXPIRED or PUBLISHED. */
+export const containerStatus = (c: Conn, id: string) =>
+  request<{ status_code?: string; status?: string }>('GET', `/${encodeURIComponent(id)}`, c, { query: { fields: 'status_code,status' } });
+
+/** Step 2: publish a finished container. Returns the new post's id. */
+export const publishContainer = (c: Conn, containerId: string) =>
+  request<{ id: string }>('POST', `${owner(c)}/media_publish`, c, { body: { creation_id: containerId } });
+
 // ---- DM inbox -----------------------------------------------------------------------------------
 
 export interface DmMessage { id: string; message?: string; created_time: string; from?: { id: string; username?: string } }
@@ -297,6 +315,14 @@ function dryResponse(method: string, path: string, query: Query, body: unknown, 
   const account = { username: 'your_account', name: 'Your Account', account_type: 'BUSINESS' };
   if (path === '/me') return { id: '1000', user_id: '17841400000000000', ...account };
   if (path === '/me/assigned_instagram_accounts') return { data: [{ id: '17841400000000000', username: account.username }] };
+  if (method === 'POST' && path.endsWith('/media')) {
+    const url = String((body as { image_url?: string; video_url?: string })?.image_url ?? (body as { video_url?: string })?.video_url ?? '');
+    if (url.includes('broken')) throw new GraphError('Media download failed: the URL did not return an image', 400);
+    return { id: 'container_' + Math.random().toString(36).slice(2, 8) };
+  }
+  if (path.endsWith('/media_publish')) return { id: 'published_' + Math.random().toString(36).slice(2, 8) };
+  if (path.startsWith('/container_')) return { status_code: 'FINISHED', status: 'Finished: Media has been uploaded and it is ready to be published.' };
+  if (path.startsWith('/published_')) return { id: path.slice(1), caption: '', permalink: 'https://www.instagram.com/p/DRYRUN/' };
   if (path.endsWith('/media')) {
     const now = new Date().toISOString();
     return {

@@ -96,6 +96,27 @@ export const leads = pgTable(
   (t) => [uniqueIndex('leads_person_idx').on(t.automationId, t.userId)]
 );
 
+/** Posts and reels scheduled from the dashboard. */
+export const scheduledPosts = pgTable(
+  'scheduled_posts',
+  {
+    id: text('id').primaryKey(),
+    kind: text('kind').notNull(), // 'image' | 'reel'
+    mediaUrl: text('media_url').notNull(),
+    caption: text('caption').notNull(),
+    publishAt: timestamp('publish_at', { withTimezone: true }).notNull(),
+    status: text('status').notNull(), // 'scheduled' | 'processing' | 'published' | 'failed'
+    containerId: text('container_id'),
+    igMediaId: text('ig_media_id'),
+    permalink: text('permalink'),
+    error: text('error'),
+    lockedUntil: timestamp('locked_until', { withTimezone: true }),
+    createdAt: ts('created_at'),
+    updatedAt: ts('updated_at'),
+  },
+  (t) => [index('scheduled_due_idx').on(t.status, t.publishAt)]
+);
+
 export const rateLimits = pgTable('rate_limits', {
   key: text('key').primaryKey(),
   count: integer('count').notNull(),
@@ -179,6 +200,22 @@ CREATE TABLE IF NOT EXISTS leads (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE UNIQUE INDEX IF NOT EXISTS leads_person_idx ON leads (automation_id, user_id);
+CREATE TABLE IF NOT EXISTS scheduled_posts (
+  id text PRIMARY KEY,
+  kind text NOT NULL,
+  media_url text NOT NULL,
+  caption text NOT NULL,
+  publish_at timestamptz NOT NULL,
+  status text NOT NULL,
+  container_id text,
+  ig_media_id text,
+  permalink text,
+  error text,
+  locked_until timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS scheduled_due_idx ON scheduled_posts (status, publish_at);
 CREATE TABLE IF NOT EXISTS rate_limits (
   key text PRIMARY KEY,
   count integer NOT NULL,

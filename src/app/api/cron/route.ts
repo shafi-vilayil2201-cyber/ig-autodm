@@ -1,5 +1,6 @@
 import { safeEqual } from '@/lib/crypto';
 import { maybeRefreshToken, prune } from '@/lib/engine';
+import { runScheduler } from '@/lib/scheduler';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,5 +11,6 @@ export async function GET(req: Request) {
   if (!secret || !safeEqual(auth, `Bearer ${secret}`)) return new Response('Unauthorized', { status: 401 });
   await maybeRefreshToken();
   await prune();
+  await runScheduler();
   return Response.json({ ok: true });
 }

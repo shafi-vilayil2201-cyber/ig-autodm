@@ -342,6 +342,22 @@ try {
     assert.match(since(n), /messages.*"id":"u_sarah".*welcome/);
   });
 
+  await check('scheduler: publish now, schedule for later, cancel, and failures are reported', async () => {
+    const now = await api('/schedule', { kind: 'image', mediaUrl: 'https://cdn.example.com/photo.jpg', caption: 'Comment LINK 👇', now: true });
+    assert.equal(now.status, 200, JSON.stringify(now.data));
+    assert.equal(now.data.status, 'published', JSON.stringify(now.data));
+    assert.equal(now.data.permalink, 'https://www.instagram.com/p/DRYRUN/');
+    const later = await api('/schedule', { kind: 'reel', mediaUrl: 'https://cdn.example.com/clip.mp4', caption: 'Later', publishAt: new Date(Date.now() + 86400e3).toISOString() });
+    assert.equal(later.data.status, 'scheduled');
+    const bad = await api('/schedule', { kind: 'image', mediaUrl: 'https://cdn.example.com/broken.jpg', caption: '', now: true });
+    assert.equal(bad.data.status, 'failed');
+    assert.match(bad.data.error, /download failed/);
+    assert.equal((await api('/schedule', { kind: 'image', mediaUrl: 'http://insecure.example.com/a.jpg', now: true })).status, 400);
+    assert.equal((await api(`/schedule/${later.data.id}`, undefined, 'DELETE')).status, 200);
+    assert.equal((await api(`/schedule/${now.data.id}`, undefined, 'DELETE')).status, 409, 'published posts stay');
+    assert.equal((await fetch(BASE + '/api/cron/publish')).status, 401);
+  });
+
   await check('reply to a comment from the dashboard', async () => {
     n = calls().length;
     const r = await api('/comments/media_1_c2/reply', { text: '@dev_raj Steps are in the pinned comment', mediaId: 'media_1', username: 'dev_raj' });

@@ -1,0 +1,31 @@
+# Publishes scheduled posts on time when AutoDM runs on Vercel's free plan
+# (Vercel's own cron runs only once a day there). Self-hosted servers don't need this.
+#
+# To turn it on in your fork: Settings → Secrets and variables → Actions → add
+#   AUTODM_URL   your AutoDM address, e.g. https://my-autodm.vercel.app
+#   CRON_SECRET  the same CRON_SECRET as in your deployment
+# Without these secrets the job does nothing.
+name: Publish scheduled posts
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Call AutoDM
+        env:
+          AUTODM_URL: ${{ secrets.AUTODM_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$AUTODM_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "AUTODM_URL / CRON_SECRET not set, nothing to do."
+            exit 0
+          fi
+          curl -fsS --max-time 60 -H "Authorization: Bearer $CRON_SECRET" "${AUTODM_URL%/}/api/cron/publish"

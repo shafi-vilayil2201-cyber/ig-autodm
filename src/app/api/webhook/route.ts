@@ -1,4 +1,5 @@
 import { after } from 'next/server';
+import { runScheduler } from '@/lib/scheduler';
 import { verifyMetaSignature, safeEqual } from '@/lib/crypto';
 import { getAppSecret, getWebhookSetting, updateSetting } from '@/lib/settings';
 import { maybeRefreshToken, processWebhook } from '@/lib/engine';
@@ -39,6 +40,7 @@ export async function POST(req: Request) {
     try {
       await processWebhook(body as Parameters<typeof processWebhook>[0], baseUrl);
       await maybeRefreshToken();
+      await runScheduler(); // webhooks are a free, frequent clock for publishing due posts
     } catch (e) {
       console.error('Webhook processing failed:', e);
     }
