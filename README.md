@@ -17,7 +17,7 @@ If you find Rizzbox useful, consider supporting its development!
   <img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png"
        alt="Buy Me a Coffee" width="200">
 </a>
-
+</div>
 ## What it does
 
 **Comment & DM automations**
