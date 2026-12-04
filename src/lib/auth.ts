@@ -4,7 +4,8 @@ import { NextResponse } from 'next/server';
 import { getDb } from './db';
 import { sign, verifySigned } from './crypto';
 import { getSetting } from './settings';
-import { isProd } from './env';
+import { isProd, isPublicDemo } from './env';
+import { demoReady } from './db';
 
 const COOKIE = 'autodm_session';
 const SESSION_DAYS = 30;
@@ -36,6 +37,7 @@ export async function endSession() {
 }
 
 export async function isLoggedIn(): Promise<boolean> {
+  if (isPublicDemo()) return true;
   const s = verifySigned<Session>((await cookies()).get(COOKIE)?.value);
   if (!s || s.sub !== 'admin' || s.exp < Date.now()) return false;
   const admin = await getSetting('admin');
@@ -50,7 +52,17 @@ export const fail = (error: string, status = 400) => NextResponse.json({ error }
  * is not allowed, or null if it may continue.
  * Mutating requests must also come from this site (Origin check against CSRF).
  */
+// The only changes a public-demo visitor may make: testing a comment and summarizing a post.
+const DEMO_ALLOWED = [/^\/api\/preview$/, /^\/api\/posts\/[\w-]+\/summary$/];
+
 export async function guard(req: Request): Promise<NextResponse | null> {
+  if (isPublicDemo()) {
+    await demoReady();
+    const p = new URL(req.url).pathname;
+    if (req.method !== 'GET' && req.method !== 'HEAD' && !DEMO_ALLOWED.some((r) => r.test(p))) {
+      return fail('This is a read-only demo with sample data. Deploy your own free copy from GitHub to use it for real.', 403);
+    }
+  }
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     const bad = checkOrigin(req);
     if (bad) return bad;

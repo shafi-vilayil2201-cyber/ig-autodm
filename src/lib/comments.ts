@@ -9,7 +9,7 @@ import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import { getDb, schema } from './db';
-import { isDryRun } from './env';
+import { isDemoLook, isDryRun } from './env';
 import type { Automation } from './automations';
 import type { IgComment } from './instagram';
 
@@ -267,7 +267,7 @@ export async function summarizePost(opts: {
 
   let topics: PostSummary['topics'] = [];
   if (relevant.length) {
-    if (isDryRun() && process.env.DRY_RUN_DEMO === '1') {
+    if (isDemoLook()) {
       topics = DEMO_TOPICS;
     } else if (isDryRun()) {
       topics = relevant.slice(0, 8).map((c) => ({ question: c.text.slice(0, 120), count: 1, kind: c.category as 'question' }));

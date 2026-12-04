@@ -427,3 +427,5 @@ input:focus, textarea:focus { outline: 3px solid #e0e7ff; border-color: #a5b4fc;
   .lane { grid-template-columns: 1fr; }
   .lane-stat { display: none; }
 }
+.demo-banner { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; padding: 12px 18px; border-radius: 20px; color: #fff; background: var(--grad); box-shadow: 0 12px 28px -14px rgba(236, 72, 153, .7); font-size: 14.5px; }
+.demo-banner a { color: #fff; font-weight: 700; text-decoration: none; background: rgba(255,255,255,.2); padding: 6px 14px; border-radius: 999px; white-space: nowrap; }

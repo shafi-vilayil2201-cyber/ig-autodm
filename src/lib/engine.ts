@@ -101,10 +101,14 @@ async function welcomeOnce(ctx: Ctx, userId: string, p: Person) {
 
 // ---- Lead capture ----------------------------------------------------------------------------
 
-const EMAIL = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i;
+// Checked word by word with an anchored pattern, so a long or hostile message can't make it slow.
+const EMAIL = /^[a-z0-9._%+-]{1,64}@[a-z0-9-]{1,63}(?:\.[a-z0-9-]{1,63})*\.[a-z]{2,24}$/i;
 export const findEmail = (text: string | undefined) => {
-  const m = (text ?? '').match(EMAIL)?.[0]?.toLowerCase();
-  return m && m.length <= 254 ? m : null;
+  for (const word of (text ?? '').slice(0, 2000).split(/[\s,;:<>()"'\[\]]+/)) {
+    const w = word.replace(/^[.]+|[.!?]+$/g, '');
+    if (w.length <= 254 && EMAIL.test(w)) return w.toLowerCase();
+  }
+  return null;
 };
 
 async function hasLead(autoId: string, userId: string) {

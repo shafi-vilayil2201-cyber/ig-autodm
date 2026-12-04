@@ -137,6 +137,15 @@ Every self-hosted copy needs its own Meta app. That’s how Instagram’s API wo
 
 Only request what you use: every permission in App Review needs its own screencast. Features whose permission is missing show what to add instead of breaking. The full App Review walkthrough is in [docs/app-review.md](docs/app-review.md).
 
+## Public demo
+
+Want to show Rizzbox to people (LinkedIn, a portfolio) without giving them your real dashboard? Run a **separate** copy in demo mode:
+
+- **On your computer:** `npm run build && npm run demo` → http://localhost:3005
+- **Online:** in Vercel, **Add New → Project**, import this repo again under a new name (e.g. `rizzbox-demo`), add the environment variable `PUBLIC_DEMO=1`, and deploy. It needs no database and no secrets.
+
+In demo mode anyone can open the dashboard without a password. It shows a sample creator account, never contacts Instagram, never uses a real database, and blocks every change (only “test a comment” and “What people keep asking” work). Your real deployment is untouched: it keeps its own password and data, and nothing is shared between the two.
+
 ## Scheduling posts
 
 Instagram publishes from a **public link** to the file: a JPEG for image posts, an MP4 (9:16) for reels. Posts go out:
@@ -182,6 +191,7 @@ More in [docs/troubleshooting.md](docs/troubleshooting.md).
 | `CRON_SECRET` | no | Protects the cron routes: daily housekeeping (`/api/cron`) and publishing (`/api/cron/publish`). |
 | `SCHEDULER_INTERVAL_SECONDS` | no | Self-hosted publishing check interval (default `60`, `0` turns it off). |
 | `DRY_RUN` | no | `1` fakes all Instagram calls, so you can click around without a Meta app. |
+| `PUBLIC_DEMO` | no | `1` turns this copy into a password-free, read-only demo with sample data. **Never set it on your real deployment.** |
 | `GRAPH_VERSION` | no | Graph API version (default `v23.0`). |
 | `AI_MODEL` | no | Claude model for comment sorting and summaries (default `claude-haiku-5-5`). |
 

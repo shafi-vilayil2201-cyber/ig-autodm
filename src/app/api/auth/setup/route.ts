@@ -9,6 +9,7 @@ export async function POST(req: Request) {
   if (bad) return bad;
   if (await getSetting('admin')) return fail('Already set up. Log in instead.', 409);
   if (!(await rateLimit('setup:' + clientIp(req), 10, 900))) return fail('Too many attempts. Try again in 15 minutes.', 429);
+  if (!(await rateLimit('setup:all', 60, 900))) return fail('Too many attempts right now. Try again in 15 minutes.', 429);
 
   const { secret, password } = (await req.json().catch(() => ({}))) as { secret?: string; password?: string };
   // Accept a pasted "SECRET_KEY=..." line or a quoted value too.

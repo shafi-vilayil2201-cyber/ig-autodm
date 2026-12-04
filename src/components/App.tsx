@@ -93,9 +93,16 @@ export default function App({ initialStatus, initialAutomations }: { initialStat
               <i className={`me-dot ${!me ? 'bad' : status.dryRun && !status.demo ? 'dim' : 'ok'}`} />
             </div>
             <button className="icon-btn" onClick={() => go('activity')} aria-label="Activity"><Bell size={18} strokeWidth={1.8} /></button>
-            <button className="icon-btn" onClick={logout} aria-label="Log out" title="Log out"><LogOut size={18} strokeWidth={1.8} /></button>
+            {!status.publicDemo && <button className="icon-btn" onClick={logout} aria-label="Log out" title="Log out"><LogOut size={18} strokeWidth={1.8} /></button>}
           </div>
         </header>
+
+        {status.publicDemo && (
+          <div className="demo-banner">
+            <span>👀 Live demo with sample data. Nothing here is a real account, and changes are switched off.</span>
+            <a href="https://github.com/shafi-vilayil2201-cyber/rizzbox" target="_blank" rel="noreferrer">Get your own free copy →</a>
+          </div>
+        )}
 
         {!me && tab !== 'setup' && (
           <div className="banner">

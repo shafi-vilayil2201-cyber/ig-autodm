@@ -1,6 +1,6 @@
 import { getSetting, getWebhookSetting } from './settings';
 import { listAutomations } from './automations';
-import { isDryRun, isLocalUrl, publicUrl } from './env';
+import { isDryRun, isLocalUrl, publicUrl, isDemoLook, isPublicDemo } from './env';
 
 export interface Status {
   publicUrl: string;
@@ -10,6 +10,7 @@ export interface Status {
   verifyToken: string;
   dryRun: boolean;
   demo: boolean;
+  publicDemo: boolean;
   steps: {
     appSecret: boolean;
     webhookVerified: boolean;
@@ -38,7 +39,8 @@ export async function getStatus(headers: Headers): Promise<Status> {
     privacyUrl: `${base}/privacy`,
     verifyToken: webhook.verifyToken,
     dryRun: isDryRun(),
-    demo: isDryRun() && process.env.DRY_RUN_DEMO === '1',
+    demo: isDemoLook(),
+    publicDemo: isPublicDemo(),
     steps: {
       appSecret: !!meta,
       webhookVerified: !!webhook.verifiedAt,

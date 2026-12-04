@@ -5,7 +5,7 @@
 //    user token (IGAA…) that lasts 60 days and is refreshed, paths use /me.
 // Webhook payloads and signatures are the same in both.
 // Docs: https://developers.facebook.com/docs/instagram-platform
-import { graphVersion, isDryRun } from './env';
+import { graphVersion, isDemoLook, isDryRun } from './env';
 
 export type Login = 'instagram' | 'unified';
 /** Instagram-login tokens start with "IG"; Unified login gives a Facebook system-user token (EAA…). */
@@ -327,16 +327,16 @@ export const urlButton = (title: string, url: string): Button => ({ type: 'web_u
 function dryResponse(method: string, path: string, query: Query, body: unknown, login: Login) {
   console.log(`[DRY_RUN] ${login} ${method} ${path} ${JSON.stringify(body ?? query)}`);
   const b = body as { recipient?: { id?: string } } | undefined;
-  const demo = process.env.DRY_RUN_DEMO === '1';
-  const account = { username: process.env.DRY_RUN_USERNAME || 'your_account', name: demo ? 'Priya · AI & productivity' : 'Your Account', account_type: 'BUSINESS' };
+  const demo = isDemoLook();
+  const account = { username: process.env.DRY_RUN_USERNAME || (demo ? 'priya.builds' : 'your_account'), name: demo ? 'Priya · AI & productivity' : 'Your Account', account_type: 'BUSINESS' };
   if (path === '/me') return { id: '1000', user_id: '17841400000000000', ...account };
   if (path === '/me/assigned_instagram_accounts') return { data: [{ id: '17841400000000000', username: account.username }] };
   if (method === 'POST' && path.endsWith('/media')) {
     const url = String((body as { image_url?: string; video_url?: string })?.image_url ?? (body as { video_url?: string })?.video_url ?? '');
     if (url.includes('broken')) throw new GraphError('Media download failed: the URL did not return an image', 400);
-    return { id: 'container_' + Math.random().toString(36).slice(2, 8) };
+    return { id: 'container_' + crypto.randomUUID().slice(0, 8) };
   }
-  if (path.endsWith('/media_publish')) return { id: 'published_' + Math.random().toString(36).slice(2, 8) };
+  if (path.endsWith('/media_publish')) return { id: 'published_' + crypto.randomUUID().slice(0, 8) };
   if (path.startsWith('/container_')) return { status_code: 'FINISHED', status: 'Finished: Media has been uploaded and it is ready to be published.' };
   if (path.startsWith('/published_')) return { id: path.slice(1), caption: '', permalink: 'https://www.instagram.com/p/DRYRUN/' };
   if (path.endsWith('/media')) {

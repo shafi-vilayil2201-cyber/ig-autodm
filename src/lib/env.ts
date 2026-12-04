@@ -2,7 +2,16 @@
 
 export class ConfigError extends Error {}
 
+// Public demo (PUBLIC_DEMO=1): a separate, password-free, read-only copy with sample data that never
+// talks to Instagram. It needs no secrets, so a missing SECRET_KEY gets a throwaway one per server.
+export const isPublicDemo = () => process.env.PUBLIC_DEMO === '1';
+const g = globalThis as unknown as { __demoKey?: string };
+
 export function secretKey(): string {
+  if (isPublicDemo() && (process.env.SECRET_KEY?.length ?? 0) < 32) {
+    g.__demoKey ??= require('node:crypto').randomBytes(32).toString('hex') as string;
+    return g.__demoKey;
+  }
   const k = process.env.SECRET_KEY;
   if (!k || k.length < 32) {
     throw new ConfigError('SECRET_KEY is missing or shorter than 32 characters. Run `npm run setup` or set it in your host.');
@@ -10,8 +19,10 @@ export function secretKey(): string {
   return k;
 }
 
-export const hasSecretKey = () => (process.env.SECRET_KEY?.length ?? 0) >= 32;
-export const isDryRun = () => process.env.DRY_RUN === '1';
+export const hasSecretKey = () => isPublicDemo() || (process.env.SECRET_KEY?.length ?? 0) >= 32;
+export const isDryRun = () => process.env.DRY_RUN === '1' || isPublicDemo();
+/** Sample data that looks like a real creator account (public demo, or DRY_RUN_DEMO=1 for screenshots). */
+export const isDemoLook = () => isDryRun() && (isPublicDemo() || process.env.DRY_RUN_DEMO === '1');
 export const graphVersion = () => process.env.GRAPH_VERSION || 'v23.0';
 export const isProd = () => process.env.NODE_ENV === 'production';
 
