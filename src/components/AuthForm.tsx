@@ -30,7 +30,7 @@ export default function AuthForm({ mode }: { mode: 'setup' | 'login' }) {
         <div className="brand"><Wordmark /></div>
         {mode === 'setup' ? (
           <>
-            <h2>Welcome! Let’s secure your Rizzbox</h2>
+            <h2>Welcome! Let’s secure your Polichu</h2>
             <p className="muted">
               Prove this server is yours by pasting its <code>SECRET_KEY</code>, then choose the password you’ll use to log in.
             </p>

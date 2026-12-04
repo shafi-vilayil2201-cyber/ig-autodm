@@ -3,7 +3,7 @@ import { hashPassword, safeEqual } from '@/lib/crypto';
 import { secretKey } from '@/lib/env';
 import { getSetting, setSetting } from '@/lib/settings';
 
-// First visit: claim this Rizzbox by proving you know SECRET_KEY, then choose a password.
+// First visit: claim this Polichu by proving you know SECRET_KEY, then choose a password.
 export async function POST(req: Request) {
   const bad = checkOrigin(req);
   if (bad) return bad;

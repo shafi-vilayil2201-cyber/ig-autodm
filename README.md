@@ -1,17 +1,19 @@
-# Rizzbox
+# Polichu
+
+> *polichu* (പൊളിച്ചു), Malayalam slang for “nailed it”. Comments in, DMs out. Polichu.
 
 **Open-source Instagram automation.** Auto-DM everyone who comments, collect leads, answer DMs, understand your comments and schedule posts, all from one dashboard you host yourself, for free.
 
 It uses Instagram’s official API (the same one ManyChat and SuperProfile use), so it doesn’t put your account at risk.
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fshafi-vilayil2201-cyber%2Frizzbox&env=SECRET_KEY,CRON_SECRET&envDescription=SECRET_KEY%3A%20random%2064-character%20value%20(openssl%20rand%20-hex%2032).%20CRON_SECRET%3A%20any%20random%20value.&envLink=https%3A%2F%2Fgithub.com%2Fshafi-vilayil2201-cyber%2Frizzbox%23deploy-to-vercel&project-name=rizzbox&repository-name=rizzbox)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fshafi-vilayil2201-cyber%2Fpolichu&env=SECRET_KEY,CRON_SECRET&envDescription=SECRET_KEY%3A%20random%2064-character%20value%20(openssl%20rand%20-hex%2032).%20CRON_SECRET%3A%20any%20random%20value.&envLink=https%3A%2F%2Fgithub.com%2Fshafi-vilayil2201-cyber%2Fpolichu%23deploy-to-vercel&project-name=polichu&repository-name=polichu)
 
 
 <div align="center">
 
 ☕ Support Open Source Development
 
-If you find Rizzbox useful, consider supporting its development!
+If you find Polichu useful, consider supporting its development!
 
 <a href="https://buymeacoffee.com/shafivilay1" target="_blank">
   <img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png"
@@ -34,7 +36,7 @@ If you find Rizzbox useful, consider supporting its development!
 **Posts & insights**
 - Every post and reel with likes, comments, **views, reach, saves, shares** and average watch time
 - Followers and 28-day reach and views at a glance
-- What Rizzbox did on each post: triggers, links sent, clicks
+- What Polichu did on each post: triggers, links sent, clicks
 - **Comment inbox per post**, sorted into: asked for the link, question, collab request, product/buying, concern, feedback, about the video, emoji, spam. Reply right from the dashboard
 - **“What people keep asking”**: the recurring questions under a post, grouped and ranked ([optional AI](#ai-features-optional))
 
@@ -60,14 +62,14 @@ Free, always on, with no server to manage.
 
 ## Run on your computer
 
-Needs Node.js 20.9 or newer. No database needed: Rizzbox uses a built-in one stored in `./data`.
+Needs Node.js 20.9 or newer. No database needed: Polichu uses a built-in one stored in `./data`.
 
 ```bash
-git clone https://github.com/shafi-vilayil2201-cyber/rizzbox.git
+git clone https://github.com/shafi-vilayil2201-cyber/polichu.git
 ```
 
 ```bash
-cd rizzbox && npm install
+cd polichu && npm install
 ```
 
 ```bash
@@ -100,7 +102,7 @@ echo "SECRET_KEY=$(openssl rand -hex 32)" > .env.docker
 docker compose up -d
 ```
 
-This starts Rizzbox and its own Postgres at http://localhost:3000. Put it behind https (Caddy, Nginx, Cloudflare Tunnel) and set `PUBLIC_URL`.
+This starts Polichu and its own Postgres at http://localhost:3000. Put it behind https (Caddy, Nginx, Cloudflare Tunnel) and set `PUBLIC_URL`.
 
 ## Connect Instagram
 
@@ -108,13 +110,13 @@ The Setup tab walks you through this with copy buttons. In short:
 
 1. Your Instagram must be a **Business or Creator** account, added to your business portfolio in [Meta Business settings](https://business.facebook.com/settings) → Accounts → Instagram accounts, and **not linked to a Facebook Page** (see [Troubleshooting](#troubleshooting)).
 2. Create an app at [developers.facebook.com/apps](https://developers.facebook.com/apps) with the use case **Manage messaging & content on Instagram**, connected to that business portfolio.
-3. **App settings → Basic**: copy the **App secret** into Rizzbox.
-4. **Use cases → Customize → API setup with Unified login → Configure webhooks**: paste Rizzbox’s callback URL and verify token, then subscribe to `comments`, `messages` and `messaging_postbacks`.
+3. **App settings → Basic**: copy the **App secret** into Polichu.
+4. **Use cases → Customize → API setup with Unified login → Configure webhooks**: paste Polichu’s callback URL and verify token, then subscribe to `comments`, `messages` and `messaging_postbacks`.
 5. **Configure your app → Create new configuration → Create from template** (system-user token that never expires, with the Instagram permissions).
-6. **Generate access tokens → Add account**: log in with your Instagram. This also makes it an Instagram Tester. Click **Generate token** and paste it (`EAA…`) into Rizzbox.
+6. **Generate access tokens → Add account**: log in with your Instagram. This also makes it an Instagram Tester. Click **Generate token** and paste it (`EAA…`) into Polichu.
 7. In the Instagram app: **Settings and activity → Messages and story replies → Message controls → Connected tools → Allow access to messages**.
 
-> **Older Meta apps** that still have **API setup with Instagram login** work too: use the **Instagram app secret** from that page and an Instagram token (**Generate access tokens**, starts with `IGAA`). Rizzbox detects which kind of token you paste and refreshes Instagram-login tokens automatically.
+> **Older Meta apps** that still have **API setup with Instagram login** work too: use the **Instagram app secret** from that page and an Instagram token (**Generate access tokens**, starts with `IGAA`). Polichu detects which kind of token you paste and refreshes Instagram-login tokens automatically.
 
 **Testing:** until App Review approves the app, only accounts with a role on it count, for DMs and button taps too. In **App roles → Roles → Add people → Instagram Tester**, add your own account *and* a second account to test with, then accept each invite while logged in as that account at [instagram.com/accounts/manage_access](https://www.instagram.com/accounts/manage_access/) → **Tester invitations**.
 
@@ -139,10 +141,10 @@ Only request what you use: every permission in App Review needs its own screenca
 
 ## Public demo
 
-Want to show Rizzbox to people (LinkedIn, a portfolio) without giving them your real dashboard? Run a **separate** copy in demo mode:
+Want to show Polichu to people (LinkedIn, a portfolio) without giving them your real dashboard? Run a **separate** copy in demo mode:
 
 - **On your computer:** `npm run build && npm run demo` → http://localhost:3005
-- **Online:** in Vercel, **Add New → Project**, import this repo again under a new name (e.g. `rizzbox-demo`), add the environment variable `PUBLIC_DEMO=1`, and deploy. It needs no database and no secrets.
+- **Online:** in Vercel, **Add New → Project**, import this repo again under a new name (e.g. `polichu-demo`), add the environment variable `PUBLIC_DEMO=1`, and deploy. It needs no database and no secrets.
 
 In demo mode anyone can open the dashboard without a password. It shows a sample creator account, never contacts Instagram, never uses a real database, and blocks every change (only “test a comment” and “What people keep asking” work). Your real deployment is untouched: it keeps its own password and data, and nothing is shared between the two.
 
@@ -151,12 +153,12 @@ In demo mode anyone can open the dashboard without a password. It shows a sample
 Instagram publishes from a **public link** to the file: a JPEG for image posts, an MP4 (9:16) for reels. Posts go out:
 
 - **Self-hosted** (Docker, `npm start`): automatically, checked every minute.
-- **Vercel:** Vercel’s free plan runs cron only once a day, so turn on the included GitHub Action: in your fork, **Settings → Secrets and variables → Actions** → add `RIZZBOX_URL` (your app’s address) and `CRON_SECRET`. It calls `/api/cron/publish` every 10 minutes. Any other scheduler (cron-job.org, Upstash…) can call that URL with `Authorization: Bearer <CRON_SECRET>` instead.
+- **Vercel:** Vercel’s free plan runs cron only once a day, so turn on the included GitHub Action: in your fork, **Settings → Secrets and variables → Actions** → add `POLICHU_URL` (your app’s address) and `CRON_SECRET`. It calls `/api/cron/publish` every 10 minutes. Any other scheduler (cron-job.org, Upstash…) can call that URL with `Authorization: Bearer <CRON_SECRET>` instead.
 - Due posts also go out whenever a webhook arrives or you open the dashboard.
 
 ## AI features (optional)
 
-Emoji reactions and comments that match an automation keyword are sorted for free. To sort the rest and get “What people keep asking”, add an [Anthropic API key](https://console.anthropic.com/settings/keys) in **Setup → AI comment sorting**. Rizzbox uses Claude Haiku 5.5, labels each comment once and stores the label, so the same comment is never paid for twice (a fraction of a cent per hundred comments). Comments can be in any language, including romanized ones such as Manglish.
+Emoji reactions and comments that match an automation keyword are sorted for free. To sort the rest and get “What people keep asking”, add an [Anthropic API key](https://console.anthropic.com/settings/keys) in **Setup → AI comment sorting**. Polichu uses Claude Haiku 5.5, labels each comment once and stores the label, so the same comment is never paid for twice (a fraction of a cent per hundred comments). Comments can be in any language, including romanized ones such as Manglish.
 
 Comment text is sent to Anthropic, so list Anthropic as a service provider in your privacy policy (the built-in `/privacy` page adds it while a key is set) and in Meta’s data-handling answers.
 
@@ -164,12 +166,12 @@ Comment text is sent to Anthropic, so list Anthropic as a service provider in yo
 
 **Comments work, but DMs or button taps never arrive.** Meta drops these without any error. Check in this order:
 
-1. **The Instagram account is linked to a Facebook Page.** Meta then routes DMs through the Page, and Rizzbox (which subscribes the Instagram account) never sees them. Disconnect the Page in the Instagram app (**Edit profile → Page**), then click **Re-subscribe webhooks** in Rizzbox’s Setup tab.
+1. **The Instagram account is linked to a Facebook Page.** Meta then routes DMs through the Page, and Polichu (which subscribes the Instagram account) never sees them. Disconnect the Page in the Instagram app (**Edit profile → Page**), then click **Re-subscribe webhooks** in Polichu’s Setup tab.
 2. **“Allow access to messages” is off.** Unlinking a Page can switch it off. The Activity tab then shows `(#200) The account owner has disabled access to Instagram Direct Messaging…`.
 3. **The person messaging has no role on the app.** Until App Review, they must be an accepted Instagram Tester.
-4. **Run diagnostics** in Setup → Account. It shows what Meta reports: the webhook fields your account sends (`messages` and `messaging_postbacks` should be there), the latest DM threads Meta sees, and your token’s permissions. Meta’s **Test** button next to `messages` checks that Meta can reach Rizzbox at all.
+4. **Run diagnostics** in Setup → Account. It shows what Meta reports: the webhook fields your account sends (`messages` and `messaging_postbacks` should be there), the latest DM threads Meta sees, and your token’s permissions. Meta’s **Test** button next to `messages` checks that Meta can reach Polichu at all.
 
-**An error in the Activity tab.** Rizzbox shows a hint under the common ones (message access off, 24-hour window, missing permission, expired token, rate limits).
+**An error in the Activity tab.** Polichu shows a hint under the common ones (message access off, 24-hour window, missing permission, expired token, rate limits).
 
 More in [docs/troubleshooting.md](docs/troubleshooting.md).
 
@@ -177,7 +179,7 @@ More in [docs/troubleshooting.md](docs/troubleshooting.md).
 
 - A comment can get **one** automatic DM, and only within 7 days.
 - After that, you can only message someone who replies or taps a button. That’s what the opening-DM button is for. It’s also the only way to see follow status, so the follow gate turns the button on.
-- If Instagram rejects a button message, Rizzbox sends plain text with the link instead.
+- If Instagram rejects a button message, Polichu sends plain text with the link instead.
 - You can only DM someone within 24 hours of their last message or button tap. The inbox shows when a thread is outside that window.
 - Instagram allows 100 API-published posts per 24 hours.
 
@@ -199,7 +201,7 @@ Everything else (password, Meta app secret, Instagram token, Anthropic key) is s
 
 ☕ Support the Project
 
-If Rizzbox saves you time or helps your business, consider supporting its development.
+If Polichu saves you time or helps your business, consider supporting its development.
 
 Your support helps us maintain the project, build new features and keep it open source.
 

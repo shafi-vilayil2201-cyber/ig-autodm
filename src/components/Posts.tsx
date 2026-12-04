@@ -84,7 +84,7 @@ export default function Posts({ aiEnabled, onSetupAi }: { aiEnabled: boolean; on
       <div className="row-between head">
         <div>
           <h1>Posts</h1>
-          <p className="muted">What people are saying under each post, and what Rizzbox did there.</p>
+          <p className="muted">What people are saying under each post, and what Polichu did there.</p>
         </div>
         <button onClick={load}>Refresh</button>
       </div>

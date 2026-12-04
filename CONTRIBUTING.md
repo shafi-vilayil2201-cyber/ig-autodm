@@ -10,7 +10,7 @@ npm run setup     # creates .env.local with a SECRET_KEY
 npm run dev       # http://localhost:3000
 ```
 
-No database needed: without `DATABASE_URL`, Rizzbox uses an embedded Postgres stored in `./data`.
+No database needed: without `DATABASE_URL`, Polichu uses an embedded Postgres stored in `./data`.
 Set `DRY_RUN=1` in `.env.local` to fake every Instagram call and click around without a Meta app.
 
 ## Before opening a pull request
@@ -31,7 +31,7 @@ To also test against a real Postgres, set `TEST_DATABASE_URL`.
 | `src/lib/instagram.ts` | Instagram API calls, and their `DRY_RUN` fakes |
 | `src/lib/comments.ts` | Comment sorting (rules + optional Claude) and “What people keep asking” |
 | `src/lib/scheduler.ts` | Publishing scheduled posts (`src/instrumentation.ts` runs it on self-hosted servers) |
-| `src/lib/postStats.ts` | Per-post Rizzbox stats from the activity log |
+| `src/lib/postStats.ts` | Per-post Polichu stats from the activity log |
 | `src/lib/db/` | Database schema and connection |
 | `src/lib/crypto.ts`, `src/lib/auth.ts` | Encryption, passwords, sessions |
 | `src/app/api/` | Webhook and dashboard API |

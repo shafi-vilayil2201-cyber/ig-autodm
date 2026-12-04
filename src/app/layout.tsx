@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Rizzbox',
+  title: 'Polichu',
   description: 'Send your link to everyone who comments on your Instagram posts.',
   robots: { index: false, follow: false },
 };

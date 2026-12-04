@@ -5,7 +5,7 @@ import { getConnection } from '@/lib/settings';
 
 export const dynamic = 'force-dynamic';
 
-// Your posts and reels, with comment counts and what Rizzbox did on each.
+// Your posts and reels, with comment counts and what Polichu did on each.
 export async function GET(req: Request) {
   const denied = await guard(req);
   if (denied) return denied;

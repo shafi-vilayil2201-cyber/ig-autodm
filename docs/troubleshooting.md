@@ -1,6 +1,6 @@
 # Troubleshooting
 
-Start with **Setup → Account → Run diagnostics**: it shows what Meta itself reports about your connection (webhook fields, recent DM threads, token permissions). The **Activity** tab shows every step Rizzbox took, with a plain-language hint under common errors.
+Start with **Setup → Account → Run diagnostics**: it shows what Meta itself reports about your connection (webhook fields, recent DM threads, token permissions). The **Activity** tab shows every step Polichu took, with a plain-language hint under common errors.
 
 ## Comments arrive, but DMs or button taps don’t
 

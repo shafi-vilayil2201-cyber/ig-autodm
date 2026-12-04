@@ -254,7 +254,7 @@ nav { overflow-x: auto; }
 .welcome .step { margin-top: 12px; }
 .welcome .ib { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px dashed var(--line); border-radius: 10px; }
 
-/* ================= Rizzbox design (soft glass) ================= */
+/* ================= Polichu design (soft glass) ================= */
 body { font-family: Inter, "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--bg); -webkit-font-smoothing: antialiased; }
 h1 { font-size: 40px; font-weight: 400; letter-spacing: -.03em; line-height: 1.1; }
 h2 { font-weight: 500; letter-spacing: -.02em; }

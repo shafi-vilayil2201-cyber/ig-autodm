@@ -6,7 +6,7 @@ Please **don’t open a public issue** for security problems.
 Use GitHub’s private reporting instead: this repository → **Security** → **Report a vulnerability**.
 You’ll get a reply within a few days.
 
-## How Rizzbox protects your account
+## How Polichu protects your account
 
 - Login attempts are limited per IP **and** in total, so rotating IP addresses doesn't help an attacker.
 - Browser hardening headers: no framing (clickjacking), no plugins, no foreign form targets, HSTS.

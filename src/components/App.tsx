@@ -63,7 +63,7 @@ export default function App({ initialStatus, initialAutomations }: { initialStat
   return (
     <div className="shell">
       <aside className="rail" aria-label="Sections">
-        <button className="rail-logo" onClick={() => go('home')} aria-label="Rizzbox home"><LogoMark size={44} /></button>
+        <button className="rail-logo" onClick={() => go('home')} aria-label="Polichu home"><LogoMark size={44} /></button>
         <nav className="rail-nav">
           {NAV.map(({ id, label, Icon }) => (
             <button key={id} className={`rail-btn ${tab === id ? 'on' : ''}`} onClick={() => go(id)} aria-label={label} data-tip={label} aria-current={tab === id ? 'page' : undefined}>
@@ -100,7 +100,7 @@ export default function App({ initialStatus, initialAutomations }: { initialStat
         {status.publicDemo && (
           <div className="demo-banner">
             <span>👀 Live demo with sample data. Nothing here is a real account, and changes are switched off.</span>
-            <a href="https://github.com/shafi-vilayil2201-cyber/rizzbox" target="_blank" rel="noreferrer">Get your own free copy →</a>
+            <a href="https://github.com/shafi-vilayil2201-cyber/polichu" target="_blank" rel="noreferrer">Get your own free copy →</a>
           </div>
         )}
 

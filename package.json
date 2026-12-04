@@ -1,5 +1,5 @@
 {
-  "name": "rizzbox",
+  "name": "polichu",
   "version": "2.1.0",
   "private": true,
   "description": "Open-source Instagram automation: comment-to-DM, lead capture, DM inbox, comment insights and post scheduling. Self-hosted, Next.js + Postgres.",

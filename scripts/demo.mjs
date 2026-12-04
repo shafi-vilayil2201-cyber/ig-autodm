@@ -13,5 +13,5 @@ const env = { ...process.env, PUBLIC_DEMO: '1', NODE_ENV: 'production', SCHEDULE
 delete env.DATABASE_URL;
 delete env.SECRET_KEY;
 const server = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '-H', '127.0.0.1', '-p', port], { env, stdio: 'inherit' });
-console.log(`\n✨ Rizzbox demo: http://localhost:${port}  (sample data, read-only; Ctrl+C to stop)\n`);
+console.log(`\n✨ Polichu demo: http://localhost:${port}  (sample data, read-only; Ctrl+C to stop)\n`);
 process.on('SIGINT', () => { server.kill(); process.exit(0); });

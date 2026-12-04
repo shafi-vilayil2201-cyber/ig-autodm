@@ -1,6 +1,6 @@
 # Getting through Meta App Review
 
-Without App Review, Rizzbox works only for accounts with a role on your Meta app (you and your Instagram Testers). To answer **everyone** who comments or DMs, you need **Advanced Access**. This is the path that worked for us in December 2026.
+Without App Review, Polichu works only for accounts with a role on your Meta app (you and your Instagram Testers). To answer **everyone** who comments or DMs, you need **Advanced Access**. This is the path that worked for us in December 2026.
 
 ## 1. Before you start
 
@@ -15,7 +15,7 @@ Request only what you use. Each one needs a screencast showing it in action. See
 
 ## 3. Make the test calls
 
-Each permission needs at least one successful API call in the last 30 days, and the counter updates within 24 hours. Using Rizzbox normally does this. If a counter stays at 0, use **Graph API Explorer** with your token, for example:
+Each permission needs at least one successful API call in the last 30 days, and the counter updates within 24 hours. Using Polichu normally does this. If a counter stays at 0, use **Graph API Explorer** with your token, for example:
 
 ```text
 <IG_ID>?fields=id,username,media_count              # instagram_basic
@@ -29,9 +29,9 @@ Each permission needs at least one successful API call in the last 30 days, and 
 
 ## 4. Describe each permission
 
-Be specific: what triggers it, what Rizzbox reads or sends, and what you never do. Example for `instagram_manage_messages`:
+Be specific: what triggers it, what Polichu reads or sends, and what you never do. Example for `instagram_manage_messages`:
 
-> After a matching comment, Rizzbox sends the commenter one private reply with a button such as “Send me the link”. When they tap it or reply, it sends the link the account owner set up. We only message people who commented on our posts or messaged us first, only within Instagram’s 24-hour window, and never send promotional or unsolicited messages.
+> After a matching comment, Polichu sends the commenter one private reply with a button such as “Send me the link”. When they tap it or reply, it sends the link the account owner set up. We only message people who commented on our posts or messaged us first, only within Instagram’s 24-hour window, and never send promotional or unsolicited messages.
 
 ## 5. Record one screencast (about 2 minutes)
 

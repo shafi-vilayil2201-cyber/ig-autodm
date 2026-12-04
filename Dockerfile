@@ -1,4 +1,4 @@
-# Rizzbox production image (Next.js standalone output)
+# Polichu production image (Next.js standalone output)
 FROM node:22-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./

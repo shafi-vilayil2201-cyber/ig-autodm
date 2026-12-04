@@ -7,7 +7,7 @@ export interface PostStats {
   clicks: number;
 }
 
-/** Rizzbox results per post, from the activity log (kept for 90 days). */
+/** Polichu results per post, from the activity log (kept for 90 days). */
 export async function statsByPost(): Promise<Record<string, PostStats>> {
   const db = await getDb();
   const rows = await db
