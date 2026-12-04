@@ -18,14 +18,16 @@ export interface Status {
   };
   account: null | { username: string; name?: string; picture?: string; login: 'instagram' | 'unified'; tokenRefreshedAt: string };
   cronEnabled: boolean;
+  ai: null | { model: string };
 }
 
 export async function getStatus(headers: Headers): Promise<Status> {
-  const [meta, ig, webhook, automations] = await Promise.all([
+  const [meta, ig, webhook, automations, ai] = await Promise.all([
     getSetting('meta'),
     getSetting('instagram'),
     getWebhookSetting(),
     listAutomations(),
+    getSetting('ai'),
   ]);
   const base = publicUrl(headers);
   return {
@@ -44,5 +46,6 @@ export async function getStatus(headers: Headers): Promise<Status> {
     },
     account: ig ? { username: ig.username, name: ig.name, picture: ig.picture, login: ig.login ?? 'instagram', tokenRefreshedAt: ig.tokenRefreshedAt } : null,
     cronEnabled: !!process.env.CRON_SECRET,
+    ai: ai ? { model: ai.model } : null,
   };
 }

@@ -15,6 +15,8 @@ It uses Instagram’s official API (the same one those tools use), so it doesn�
 - **Follow gate:** people who don’t follow you are asked to follow first, then get the link
 - **Link DM** with a button, plus **click tracking**
 - **Stats and activity log:** triggers, links sent, clicks and follow asks
+- **Posts dashboard:** every post and reel with its comments, likes, and what AutoDM did there (triggers, links sent, clicks per post)
+- **Comment inbox per post**, sorted into categories: asked for the link, question, collab request, product/buying, concern, feedback, about the video, emoji, spam. Filter by category and reply right from the dashboard
 - **Once per person**, never replies to itself, ignores duplicate webhooks
 - **Setup wizard** that ticks off each Meta step as it starts working
 - **Secure by default:** encrypted tokens, signed webhooks, hashed password, rate-limited login ([details](SECURITY.md))
@@ -107,6 +109,12 @@ Every self-hosted copy needs its own Meta app. That’s how Instagram’s API wo
 
 **An error in the Activity tab.** AutoDM shows a hint under the common ones (message access off, 24-hour window, missing permission, expired token, rate limits).
 
+## AI comment sorting (optional)
+
+Emoji reactions and comments that match an automation keyword are sorted for free. To sort the rest, add an [Anthropic API key](https://console.anthropic.com/settings/keys) in **Setup → AI comment sorting**. AutoDM then uses Claude Haiku 5.5 to label each comment once and stores the label, so the same comment is never paid for twice (a fraction of a cent per hundred comments). Comments can be in any language, including romanized ones such as Manglish.
+
+The comment text is sent to Anthropic, so list Anthropic as a service provider in your privacy policy (AutoDM's built-in `/privacy` page adds it automatically while a key is set) and in Meta's App Review data-handling answers.
+
 ## Instagram rules to know
 
 - A comment can get **one** automatic DM, and only within 7 days.
@@ -123,8 +131,9 @@ Every self-hosted copy needs its own Meta app. That’s how Instagram’s API wo
 | `CRON_SECRET` | no | Enables the daily token refresh on Vercel (Instagram-login tokens only; Unified login tokens don't expire). Without it, the token is refreshed while comments come in. |
 | `DRY_RUN` | no | `1` fakes all Instagram calls. |
 | `GRAPH_VERSION` | no | Graph API version (default `v23.0`). |
+| `AI_MODEL` | no | Claude model for comment sorting (default `claude-haiku-5-5`). |
 
-Everything else (password, Meta app secret, Instagram token) is set in the dashboard and stored encrypted.
+Everything else (password, Meta app secret, Instagram token, Anthropic key) is set in the dashboard and stored encrypted.
 
 ## Tech
 

@@ -238,6 +238,67 @@ try {
     assert.doesNotMatch(JSON.stringify(r.data), /EAAfake/);
   });
 
+  await check('posts show comment counts and what AutoDM did on each one', async () => {
+    const r = await api('/posts');
+    assert.equal(r.status, 200, JSON.stringify(r.data));
+    const byId = Object.fromEntries(r.data.posts.map((p) => [p.id, p]));
+    assert.equal(byId.media_1.comments_count, 10);
+    assert.deepEqual(byId.media_1.stats, { triggered: 3, linksSent: 2, clicks: 0 }, JSON.stringify(byId.media_1.stats));
+    assert.equal(byId.media_2.stats.linksSent, 2);
+    assert.match(calls().join('\n'), /\/r\/[\w-]+\?m=media_1/, 'link carries the post id');
+  });
+
+  await check('a click on a link from a post counts for that post', async () => {
+    const autos = (await api('/automations')).data;
+    const r = await fetch(`${BASE}/r/${autos[0].id}?m=media_1`, { redirect: 'manual' });
+    assert.equal(r.status, 302);
+    const posts = (await api('/posts')).data.posts;
+    assert.equal(posts.find((p) => p.id === 'media_1').stats.clicks, 1);
+  });
+
+  await check('comments are sorted for free without an AI key (emoji, keyword, guesses)', async () => {
+    const r = await api('/posts/media_1/comments');
+    assert.equal(r.status, 200, JSON.stringify(r.data));
+    assert.equal(r.data.ai, false);
+    const cat = Object.fromEntries(r.data.comments.map((c) => [c.username, c.category]));
+    assert.equal(cat.fan_1, 'emoji');
+    assert.equal(cat.heart, 'emoji');
+    assert.equal(cat.sarah, 'keyword');
+    assert.equal(cat.dev_raj, 'question');
+    assert.equal(cat.brand_co, 'collab');
+    assert.equal(cat.buyer_1, 'product');
+    assert.equal(cat.critic, 'other');
+    assert.equal(r.data.counts.emoji, 2);
+    assert.equal((await api('/posts/bad id!/comments')).status, 404);
+  });
+
+  await check('with an Anthropic key, Claude sorts the rest and labels are stored', async () => {
+    assert.equal((await api('/ai', { apiKey: 'not-a-key' })).status, 400);
+    const saved = await api('/ai', { apiKey: 'sk-ant-test-key' });
+    assert.equal(saved.status, 200, JSON.stringify(saved.data));
+    assert.equal((await api('/status')).data.ai.model, 'claude-haiku-5-5');
+    const r = await api('/posts/media_1/comments');
+    assert.equal(r.data.ai, true);
+    assert.equal(r.data.unsorted, 0);
+    const cat = Object.fromEntries(r.data.comments.map((c) => [c.username, c.category]));
+    assert.equal(cat.critic, 'concern');
+    assert.equal(cat.bot99, 'spam');
+    assert.equal(cat.happy, 'feedback');
+    assert.equal(cat.friend, 'about');
+    assert.equal(cat.sarah, 'keyword', 'rule labels win over AI');
+    assert.equal(r.data.counts.other, 0);
+  });
+
+  await check('reply to a comment from the dashboard', async () => {
+    n = calls().length;
+    const r = await api('/comments/media_1_c2/reply', { text: '@dev_raj Steps are in the pinned comment', mediaId: 'media_1', username: 'dev_raj' });
+    assert.equal(r.status, 200, JSON.stringify(r.data));
+    assert.match(since(n), /media_1_c2\/replies.*pinned comment/);
+    assert.equal((await api('/comments/x/reply', { text: '  ' })).status, 400);
+    const logs = (await api('/logs')).data;
+    assert.ok(logs.some((l) => l.type === 'manual_reply' && l.mediaId === 'media_1'));
+  });
+
   await check('tokens are encrypted in the database', async () => {
     if (process.env.TEST_DATABASE_URL) return; // only inspect the embedded DB
     server.kill('SIGTERM');
@@ -245,7 +306,7 @@ try {
     const { PGlite } = await import('@electric-sql/pglite');
     const db = new PGlite(dataDir);
     const rows = (await db.query(`SELECT value::text AS v FROM settings`)).rows.map((r) => r.v).join(' ');
-    assert.doesNotMatch(rows, /IGAAfake|EAAfake/);
+    assert.doesNotMatch(rows, /IGAAfake|EAAfake|sk-ant-test-key/);
     assert.doesNotMatch(rows, new RegExp(APP_SECRET));
     assert.doesNotMatch(rows, /correct-horse-battery/);
     await db.close();

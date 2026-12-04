@@ -39,6 +39,7 @@ export const pending = pgTable('pending', {
   userId: text('user_id').primaryKey(),
   automationId: text('automation_id').notNull(),
   stage: text('stage').notNull(),
+  mediaId: text('media_id'), // the post they commented on, so later DMs and clicks count for it
   createdAt: ts('created_at'),
 });
 
@@ -57,9 +58,19 @@ export const logs = pgTable(
     automation: text('automation'),
     username: text('username'),
     detail: text('detail'),
+    mediaId: text('media_id'), // the post this event belongs to (comment flows only)
   },
-  (t) => [index('logs_at_idx').on(t.at)]
+  (t) => [index('logs_at_idx').on(t.at), index('logs_media_idx').on(t.mediaId)]
 );
+
+/** Category of each comment, so it is sorted (and paid for, with AI) only once. */
+export const commentLabels = pgTable('comment_labels', {
+  commentId: text('comment_id').primaryKey(),
+  mediaId: text('media_id').notNull(),
+  category: text('category').notNull(),
+  source: text('source').notNull(), // 'rule' | 'ai'
+  createdAt: ts('created_at'),
+});
 
 export const rateLimits = pgTable('rate_limits', {
   key: text('key').primaryKey(),
@@ -116,6 +127,17 @@ CREATE TABLE IF NOT EXISTS logs (
   detail text
 );
 CREATE INDEX IF NOT EXISTS logs_at_idx ON logs (at);
+ALTER TABLE logs ADD COLUMN IF NOT EXISTS media_id text;
+CREATE INDEX IF NOT EXISTS logs_media_idx ON logs (media_id);
+ALTER TABLE pending ADD COLUMN IF NOT EXISTS media_id text;
+CREATE TABLE IF NOT EXISTS comment_labels (
+  comment_id text PRIMARY KEY,
+  media_id text NOT NULL,
+  category text NOT NULL,
+  source text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS comment_labels_media_idx ON comment_labels (media_id);
 CREATE TABLE IF NOT EXISTS rate_limits (
   key text PRIMARY KEY,
   count integer NOT NULL,

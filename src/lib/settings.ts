@@ -30,7 +30,13 @@ export interface WebhookSetting {
   lastEventAt?: string;  // last webhook received
 }
 
+export interface AiSetting {
+  keyEnc: string; // Anthropic API key, encrypted
+  model: string;
+}
+
 interface SettingMap {
+  ai: AiSetting;
   admin: AdminSetting;
   instagram: InstagramSetting;
   meta: MetaSetting;
@@ -89,6 +95,11 @@ export const connectionFrom = (ig: InstagramSetting): Conn => ({
   login: ig.login ?? 'instagram',
   igId: ig.igUserId,
 });
+
+export async function getAiKey(): Promise<{ apiKey: string; model: string } | null> {
+  const a = await getSetting('ai');
+  return a ? { apiKey: decrypt(a.keyEnc), model: a.model } : null;
+}
 
 export async function getAppSecret(): Promise<string | null> {
   const m = await getSetting('meta');

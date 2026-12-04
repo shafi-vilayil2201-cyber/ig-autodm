@@ -27,17 +27,19 @@ interface Person {
   id: string;
   username?: string;
   name?: string;
+  mediaId?: string; // the post that started this flow, if it began with a comment
 }
 
 // ---- Small DB helpers -------------------------------------------------------------------
 
-export async function log(type: string, d: { automation?: string; username?: string; detail?: string } = {}) {
+export async function log(type: string, d: { automation?: string; username?: string; detail?: string; mediaId?: string } = {}) {
   const db = await getDb();
   await db.insert(schema.logs).values({
     type,
     automation: d.automation ?? null,
     username: d.username ?? null,
     detail: d.detail?.slice(0, 500) ?? null,
+    mediaId: d.mediaId ?? null,
   });
 }
 
@@ -65,12 +67,13 @@ async function alreadyDelivered(autoId: string, userId: string) {
   return rows.length > 0;
 }
 
-async function setPending(userId: string, automationId: string, stage: 'opening' | 'follow') {
+async function setPending(userId: string, automationId: string, stage: 'opening' | 'follow', mediaId?: string) {
   const db = await getDb();
+  const m = mediaId ?? null;
   await db
     .insert(schema.pending)
-    .values({ userId, automationId, stage })
-    .onConflictDoUpdate({ target: schema.pending.userId, set: { automationId, stage, createdAt: new Date() } });
+    .values({ userId, automationId, stage, mediaId: m })
+    .onConflictDoUpdate({ target: schema.pending.userId, set: { automationId, stage, mediaId: m, createdAt: new Date() } });
 }
 
 async function getPending(userId: string) {
@@ -132,7 +135,8 @@ function followMessage(ctx: Ctx, a: Automation, p: Person) {
 }
 
 function finalMessage(ctx: Ctx, a: Automation, p: Person) {
-  const url = `${ctx.baseUrl}/r/${a.id}`;
+  // ?m= ties the click to the post they commented on (for per-post stats).
+  const url = `${ctx.baseUrl}/r/${a.id}${p.mediaId ? `?m=${encodeURIComponent(p.mediaId)}` : ''}`;
   const text = fill(a.final.text || 'Here’s your link 👇', p);
   return { rich: ig.buttonTemplate(text, [ig.urlButton(a.final.button || 'Open link', url)]), plain: `${text}\n\n${url}` };
 }
@@ -147,7 +151,7 @@ async function markDelivered(a: Automation, p: Person) {
     .onConflictDoUpdate({ target: [schema.deliveries.automationId, schema.deliveries.userId], set: { sentAt: new Date() } });
   await db.delete(schema.pending).where(eq(schema.pending.userId, p.id));
   await bump(a.id, 'linksSent');
-  await log('link_sent', { automation: a.name, username: p.username || p.id });
+  await log('link_sent', { automation: a.name, username: p.username || p.id, mediaId: p.mediaId });
 }
 
 /** Follow check (if enabled), then the link, as normal DMs. */
@@ -161,14 +165,14 @@ async function deliver(ctx: Ctx, a: Automation, p: Person) {
       p.name ||= prof.name;
     } catch (e) {
       // Fail open: better to send the link than to strand the person.
-      await log('error', { automation: a.name, username: p.username || p.id, detail: 'Follow check failed: ' + (e as Error).message });
+      await log('error', { automation: a.name, username: p.username || p.id, mediaId: p.mediaId, detail: 'Follow check failed: ' + (e as Error).message });
     }
     if (!follows) {
       const m = followMessage(ctx, a, p);
       await sendRich((msg) => ig.sendMessage(ctx.conn, p.id, msg), m.rich, m.plain);
-      await setPending(p.id, a.id, 'follow');
+      await setPending(p.id, a.id, 'follow', p.mediaId);
       await bump(a.id, 'followAsks');
-      await log('follow_ask', { automation: a.name, username: p.username || p.id });
+      await log('follow_ask', { automation: a.name, username: p.username || p.id, mediaId: p.mediaId });
       return;
     }
   }
@@ -191,7 +195,7 @@ const isSelf = (ctx: Ctx, id?: string, username?: string) =>
 
 async function handleComment(ctx: Ctx, v: CommentValue) {
   if (!v.id || !v.from) return;
-  const p: Person = { id: v.from.id, username: v.from.username };
+  const p: Person = { id: v.from.id, username: v.from.username, mediaId: v.media?.id };
   if (isSelf(ctx, p.id, p.username)) return; // never answer our own replies
   if (!(await firstTime('c:' + v.id))) return; // Meta retries webhooks
 
@@ -202,21 +206,21 @@ async function handleComment(ctx: Ctx, v: CommentValue) {
       (x.trigger.posts !== 'selected' || x.trigger.mediaIds.includes(v.media?.id ?? '')) &&
       matchesText(x, v.text)
   );
-  if (!a) return log('no_match', { username: p.username, detail: v.text });
+  if (!a) return log('no_match', { username: p.username, mediaId: p.mediaId, detail: v.text });
 
   await bump(a.id, 'triggered');
-  await log('comment', { automation: a.name, username: p.username, detail: v.text });
+  await log('comment', { automation: a.name, username: p.username, mediaId: p.mediaId, detail: v.text });
 
   if (a.oncePerUser && (await alreadyDelivered(a.id, p.id))) {
-    return log('skipped', { automation: a.name, username: p.username, detail: 'Already sent the link to this person' });
+    return log('skipped', { automation: a.name, username: p.username, mediaId: p.mediaId, detail: 'Already sent the link to this person' });
   }
 
   if (a.publicReply.enabled && a.publicReply.texts.length) {
     try {
       await ig.replyToComment(ctx.conn, v.id, fill(pick(a.publicReply.texts), p));
-      await log('public_reply', { automation: a.name, username: p.username });
+      await log('public_reply', { automation: a.name, username: p.username, mediaId: p.mediaId });
     } catch (e) {
-      await log('error', { automation: a.name, username: p.username, detail: 'Public reply failed: ' + (e as Error).message });
+      await log('error', { automation: a.name, username: p.username, mediaId: p.mediaId, detail: 'Public reply failed: ' + (e as Error).message });
     }
   }
 
@@ -225,15 +229,15 @@ async function handleComment(ctx: Ctx, v: CommentValue) {
     if (a.opening.enabled) {
       const m = openingMessage(a, p);
       await sendRich(send, m.rich, m.plain);
-      await setPending(p.id, a.id, 'opening');
-      await log('opening_sent', { automation: a.name, username: p.username });
+      await setPending(p.id, a.id, 'opening', p.mediaId);
+      await log('opening_sent', { automation: a.name, username: p.username, mediaId: p.mediaId });
     } else {
       const m = finalMessage(ctx, a, p);
       await sendRich(send, m.rich, m.plain);
       await markDelivered(a, p);
     }
   } catch (e) {
-    await log('error', { automation: a.name, username: p.username, detail: 'DM failed: ' + (e as Error).message });
+    await log('error', { automation: a.name, username: p.username, mediaId: p.mediaId, detail: 'DM failed: ' + (e as Error).message });
   }
 }
 
@@ -253,6 +257,8 @@ async function handleMessaging(ctx: Ctx, ev: MessagingEvent) {
   const p: Person = { id: senderId };
   try {
     // 1) Button taps: "Send me the link" / "I'm following ✅"
+    const pend = await getPending(senderId);
+    p.mediaId = pend?.mediaId ?? undefined;
     const payload = ev.postback?.payload || ev.message?.quick_reply?.payload;
     if (payload && /^(GO|CHK)\|/.test(payload)) {
       const a = ctx.automations.find((x) => x.id === payload.split('|')[1]);
@@ -262,7 +268,6 @@ async function handleMessaging(ctx: Ctx, ev: MessagingEvent) {
     if (!ev.message) return;
 
     // 2) They typed a reply instead of tapping the button → continue their flow.
-    const pend = await getPending(senderId);
     const pendingAuto = pend && ctx.automations.find((x) => x.id === pend.automationId && x.enabled);
     if (pendingAuto) return await deliver(ctx, pendingAuto, p);
 

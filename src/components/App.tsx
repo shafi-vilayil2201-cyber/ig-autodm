@@ -6,9 +6,10 @@ import { api, toast } from './api';
 import Editor, { type Draft, blankDraft } from './Editor';
 import SetupGuide, { setupProgress } from './SetupGuide';
 import Activity from './Activity';
+import Posts from './Posts';
 import AccountSettings from './AccountSettings';
 
-type Tab = 'automations' | 'activity' | 'setup';
+type Tab = 'automations' | 'posts' | 'activity' | 'setup';
 
 export default function App({ initialStatus, initialAutomations }: { initialStatus: Status; initialAutomations: Automation[] }) {
   const [status, setStatus] = useState(initialStatus);
@@ -43,6 +44,7 @@ export default function App({ initialStatus, initialAutomations }: { initialStat
         <div className="brand"><span className="logo">✦</span> AutoDM</div>
         <nav>
           <button className={`tab ${tab === 'automations' ? 'active' : ''}`} onClick={() => go('automations')}>Automations</button>
+          <button className={`tab ${tab === 'posts' ? 'active' : ''}`} onClick={() => go('posts')}>Posts</button>
           <button className={`tab ${tab === 'activity' ? 'active' : ''}`} onClick={() => go('activity')}>Activity</button>
           <button className={`tab ${tab === 'setup' ? 'active' : ''}`} onClick={() => go('setup')}>
             Setup{progress.done < progress.total && <span className="badge">{progress.done}/{progress.total}</span>}
@@ -85,6 +87,15 @@ export default function App({ initialStatus, initialAutomations }: { initialStat
             onClose={async () => {
               setEditing(null);
               await Promise.all([refreshAutomations(), refreshStatus()]);
+            }}
+          />
+        )}
+        {tab === 'posts' && (
+          <Posts
+            aiEnabled={!!status.ai}
+            onSetupAi={() => {
+              go('setup');
+              setTimeout(() => document.getElementById('ai-sorting')?.scrollIntoView({ behavior: 'smooth' }), 100);
             }}
           />
         )}

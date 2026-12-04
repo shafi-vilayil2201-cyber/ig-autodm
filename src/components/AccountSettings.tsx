@@ -8,6 +8,31 @@ export default function AccountSettings({ status: s, refresh }: { status: Status
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [msg, setMsg] = useState('');
+  const [aiKey, setAiKey] = useState('');
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiErr, setAiErr] = useState('');
+
+  async function saveAi(e: React.FormEvent) {
+    e.preventDefault();
+    setAiBusy(true);
+    setAiErr('');
+    try {
+      await api('/ai', { body: { apiKey: aiKey } });
+      setAiKey('');
+      toast('AI sorting is on');
+      await refresh();
+    } catch (err) {
+      setAiErr((err as Error).message);
+    } finally {
+      setAiBusy(false);
+    }
+  }
+
+  async function removeAi() {
+    if (!confirm('Remove the API key? Comments already sorted keep their category.')) return;
+    await api('/ai', { method: 'DELETE' });
+    await refresh();
+  }
   const [diag, setDiag] = useState<{ login: string; checks: Check[] } | null>(null);
   const [diagBusy, setDiagBusy] = useState(false);
 
@@ -81,6 +106,30 @@ export default function AccountSettings({ status: s, refresh }: { status: Status
           )}
         </div>
       )}
+      <div className="card" id="ai-sorting">
+        <h3>AI comment sorting (optional)</h3>
+        <p className="muted" style={{ marginBottom: 10 }}>
+          Sorts the comments in the <b>Posts</b> tab into questions, collab requests, product asks, concerns, feedback and more,
+          using Claude ({s.ai?.model ?? 'claude-haiku-5-5'}). Each comment is sorted once and stored, so it costs a fraction of a cent per hundred comments.
+          Emoji reactions and keyword comments are always sorted for free.
+        </p>
+        {s.ai ? (
+          <div className="row">
+            <span className="pill ok">On</span>
+            <button className="danger" onClick={removeAi}>Remove API key</button>
+          </div>
+        ) : (
+          <form className="row" onSubmit={saveAi} style={{ maxWidth: 560 }}>
+            <input type="password" value={aiKey} onChange={(e) => setAiKey(e.target.value)} placeholder="Anthropic API key (sk-ant-…)" aria-label="Anthropic API key" autoComplete="off" />
+            <button className="primary" disabled={aiBusy || !aiKey.trim()}>{aiBusy ? 'Checking…' : 'Save'}</button>
+          </form>
+        )}
+        {aiErr && <p className="error">{aiErr}</p>}
+        <p className="hint">
+          Get a key at <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noreferrer">console.anthropic.com</a>. It’s stored encrypted.
+          Comment text is sent to Anthropic to sort it, so mention Anthropic as a service provider in your privacy policy and in Meta’s data handling answers.
+        </p>
+      </div>
       <div className="card">
         <h3>Change password</h3>
         <form className="stack" onSubmit={changePassword} style={{ maxWidth: 420 }}>

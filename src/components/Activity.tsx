@@ -8,7 +8,7 @@ interface Log { id: number; at: string; type: string; automation: string | null;
 const LABEL: Record<string, string> = {
   comment: 'Comment', dm: 'DM', story_reply: 'Story reply', public_reply: 'Public reply', opening_sent: 'Opening DM',
   follow_ask: 'Asked to follow', link_sent: 'Link sent', skipped: 'Skipped', no_match: 'No match', error: 'Error',
-  connected: 'Connected', token_refreshed: 'Token refreshed',
+  connected: 'Connected', token_refreshed: 'Token refreshed', click: 'Link clicked', manual_reply: 'You replied',
 };
 
 export default function Activity() {

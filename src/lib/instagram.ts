@@ -110,12 +110,45 @@ export interface Media {
   thumbnail_url?: string;
   permalink?: string;
   timestamp?: string;
+  comments_count?: number;
+  like_count?: number;
 }
 
 export const listMedia = (c: Conn) =>
   request<{ data: Media[] }>('GET', `${owner(c)}/media`, c, {
-    query: { fields: 'id,caption,media_type,media_product_type,media_url,thumbnail_url,permalink,timestamp', limit: '60' },
+    query: { fields: 'id,caption,media_type,media_product_type,media_url,thumbnail_url,permalink,timestamp,comments_count,like_count', limit: '60' },
   });
+
+/** Caption and link of one of our own posts. */
+export const getMedia = (c: Conn, mediaId: string) =>
+  request<{ id: string; caption?: string; permalink?: string }>('GET', `/${encodeURIComponent(mediaId)}`, c, {
+    query: { fields: 'id,caption,permalink' },
+  });
+
+export interface IgComment {
+  id: string;
+  text?: string;
+  username?: string;
+  timestamp?: string;
+  like_count?: number;
+  from?: { id: string; username?: string };
+}
+
+/** Top-level comments on one of our own posts, newest first, up to `max`. */
+export async function listComments(c: Conn, mediaId: string, max = 500): Promise<IgComment[]> {
+  const out: IgComment[] = [];
+  let after: string | undefined;
+  while (out.length < max) {
+    const query: Query = { fields: 'id,text,username,timestamp,like_count,from', limit: '50' };
+    if (after) query.after = after;
+    const page = await request<{ data?: IgComment[]; paging?: { cursors?: { after?: string }; next?: string } }>(
+      'GET', `/${encodeURIComponent(mediaId)}/comments`, c, { query });
+    out.push(...(page.data ?? []));
+    after = page.paging?.next ? page.paging.cursors?.after : undefined;
+    if (!after) break;
+  }
+  return out.slice(0, max);
+}
 
 export const subscribeWebhooks = (c: Conn) =>
   request('POST', `${owner(c)}/subscribed_apps`, c, { query: { subscribed_fields: 'comments,messages,messaging_postbacks' } });
@@ -201,8 +234,8 @@ function dryResponse(method: string, path: string, query: Query, body: unknown, 
     const now = new Date().toISOString();
     return {
       data: [
-        { id: 'media_1', caption: 'Comment LINK for the free guide 👇', media_type: 'VIDEO', media_product_type: 'REELS', timestamp: now },
-        { id: 'media_2', caption: 'New preset pack is out', media_type: 'IMAGE', media_product_type: 'FEED', timestamp: now },
+        { id: 'media_1', caption: 'Comment LINK for the free guide 👇', media_type: 'VIDEO', media_product_type: 'REELS', timestamp: now, comments_count: 10, like_count: 120 },
+        { id: 'media_2', caption: 'New preset pack is out', media_type: 'IMAGE', media_product_type: 'FEED', timestamp: now, comments_count: 10, like_count: 45 },
       ],
     };
   }
@@ -210,6 +243,16 @@ function dryResponse(method: string, path: string, query: Query, body: unknown, 
   if (path.endsWith('/conversations') || path === '/me/permissions') return { data: [] };
   if (path.endsWith('/messages')) return { recipient_id: b?.recipient?.id || 'igsid_dry', message_id: 'm_dry' };
   if (path.endsWith('/replies')) return { id: 'reply_dry' };
+  if (path.endsWith('/comments')) {
+    const at = new Date().toISOString();
+    const texts: [string, string][] = [
+      ['fan_1', '🔥🔥🔥'], ['sarah', 'LINK please'], ['dev_raj', 'How do I set this up on Windows?'],
+      ['brand_co', 'Hi! We would love to collaborate with you on a paid promotion'], ['buyer_1', 'What is the price of the course?'],
+      ['critic', 'This is misleading, the free plan has limits'], ['happy', 'Very useful video, thanks!'],
+      ['bot99', 'Check my profile for free followers'], ['friend', '@anu look at this'], ['heart', '❤️'],
+    ];
+    return { data: texts.map(([username, text], i) => ({ id: `${path.split('/')[1]}_c${i}`, text, username, timestamp: at, from: { id: 'u_' + username, username } })) };
+  }
   if (query.fields?.includes('is_user_follow_business')) {
     // Users whose id starts with "nofollow" don't follow on the first check, then do.
     const id = path.slice(1);
