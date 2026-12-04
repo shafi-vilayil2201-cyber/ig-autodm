@@ -1,0 +1,19 @@
+name: Feature request
+description: Suggest an idea
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would it solve?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like AutoDM to do?
+  - type: textarea
+    id: permissions
+    attributes:
+      label: Instagram API notes (optional)
+      description: Endpoints or permissions you know it would need.

@@ -1,0 +1,35 @@
+name: Bug report
+description: Something doesn’t work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for reporting! Please don’t paste tokens, app secrets, passwords or other people’s usernames.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. …\n2. …"
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Activity log / Run diagnostics output
+      description: Paste the relevant lines (remove anything private).
+      render: text
+  - type: dropdown
+    id: hosting
+    attributes:
+      label: Where does it run?
+      options: [Vercel, Docker, npm start on a server, My computer]
+  - type: dropdown
+    id: login
+    attributes:
+      label: Meta setup
+      options: [Unified login (EAA… token), Instagram login (IGAA… token), Not sure]

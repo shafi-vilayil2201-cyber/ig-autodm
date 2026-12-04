@@ -1,25 +1,40 @@
 # AutoDM
 
-**Open-source Instagram auto-DM.** When someone comments on your post or reel, they automatically get a DM with your link, like ManyChat or SuperProfile, but self-hosted and free.
+**Open-source Instagram automation.** Auto-DM everyone who comments, collect leads, answer DMs, understand your comments and schedule posts, all from one dashboard you host yourself, for free.
 
-It uses Instagram’s official API (the same one those tools use), so it doesn’t put your account at risk.
+It uses Instagram’s official API (the same one ManyChat and SuperProfile use), so it doesn’t put your account at risk.
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fshafi-vilayil2201-cyber%2Fig-autodm&env=SECRET_KEY,CRON_SECRET&envDescription=SECRET_KEY%3A%20random%2064-character%20value%20(openssl%20rand%20-hex%2032).%20CRON_SECRET%3A%20any%20random%20value.&envLink=https%3A%2F%2Fgithub.com%2Fshafi-vilayil2201-cyber%2Fig-autodm%23deploy-to-vercel&project-name=ig-autodm&repository-name=ig-autodm)
 
-## Features
+## What it does
 
-- **Triggers:** comments on any post or specific posts/reels, story replies, or DMs
-- **Keywords** (`link, guide, 🔥`) or any comment; whole-word, not case-sensitive
-- **Public reply** under the comment (“Sent you a DM 📩”), picked at random from your variations
-- **Opening DM with a button** (“Send me the link”)
-- **Follow gate:** people who don’t follow you are asked to follow first, then get the link
-- **Link DM** with a button, plus **click tracking**
-- **Stats and activity log:** triggers, links sent, clicks and follow asks
-- **Posts dashboard:** every post and reel with its comments, likes, and what AutoDM did there (triggers, links sent, clicks per post)
-- **Comment inbox per post**, sorted into categories: asked for the link, question, collab request, product/buying, concern, feedback, about the video, emoji, spam. Filter by category and reply right from the dashboard
-- **Once per person**, never replies to itself, ignores duplicate webhooks
-- **Setup wizard** that ticks off each Meta step as it starts working
-- **Secure by default:** encrypted tokens, signed webhooks, hashed password, rate-limited login ([details](SECURITY.md))
+**Comment & DM automations**
+- Comment a keyword (`LINK`, `GUIDE`, `🔥`) on any post or chosen posts → public reply + DM with your link
+- Also triggered by story replies and DM keywords
+- Opening DM with a button, **follow gate** (follow first, then the link), **lead capture** (email first, then the link)
+- Click tracking, once per person, never replies to itself, ignores duplicate webhooks
+
+**Inbox**
+- **DM inbox**: read your threads and reply inside Instagram’s 24-hour window
+- **Welcome message** for people who DM you for the first time
+- **Ice breakers**: up to 4 question buttons in new chats, each answered automatically
+
+**Posts & insights**
+- Every post and reel with likes, comments, **views, reach, saves, shares** and average watch time
+- Followers and 28-day reach and views at a glance
+- What AutoDM did on each post: triggers, links sent, clicks
+- **Comment inbox per post**, sorted into: asked for the link, question, collab request, product/buying, concern, feedback, about the video, emoji, spam. Reply right from the dashboard
+- **“What people keep asking”**: the recurring questions under a post, grouped and ranked ([optional AI](#ai-features-optional))
+
+**Publishing**
+- **Scheduler** for image posts and reels, or publish now
+
+**Leads**
+- Emails collected in DMs, with CSV export and per-lead delete
+
+**Built to be safe**
+- Encrypted tokens and keys, signed webhooks, hashed password, rate limits, CSRF protection ([details](SECURITY.md))
+- Setup wizard that ticks off each Meta step, plus built-in diagnostics and plain-language error hints
 
 ## Deploy to Vercel
 
@@ -75,7 +90,7 @@ docker compose up -d
 
 This starts AutoDM and its own Postgres at http://localhost:3000. Put it behind https (Caddy, Nginx, Cloudflare Tunnel) and set `PUBLIC_URL`.
 
-## The Meta part
+## Connect Instagram
 
 The Setup tab walks you through this with copy buttons. In short:
 
@@ -98,6 +113,32 @@ The Setup tab walks you through this with copy buttons. In short:
 
 Every self-hosted copy needs its own Meta app. That’s how Instagram’s API works.
 
+### Which permission powers what
+
+| Feature | Unified login (new apps) | Instagram login (older apps) |
+|---|---|---|
+| Account, posts, media list | `instagram_basic` | `instagram_business_basic` |
+| Comment automations, comment inbox, replies | `instagram_manage_comments` | `instagram_business_manage_comments` |
+| DMs, inbox, welcome message, ice breakers, lead capture | `instagram_manage_messages` | `instagram_business_manage_messages` |
+| Views, reach, saves, followers’ reach | `instagram_manage_insights` | `instagram_business_manage_insights` |
+| Scheduler | `instagram_content_publish` | `instagram_business_content_publish` |
+
+Only request what you use: every permission in App Review needs its own screencast. Features whose permission is missing show what to add instead of breaking. The full App Review walkthrough is in [docs/app-review.md](docs/app-review.md).
+
+## Scheduling posts
+
+Instagram publishes from a **public link** to the file: a JPEG for image posts, an MP4 (9:16) for reels. Posts go out:
+
+- **Self-hosted** (Docker, `npm start`): automatically, checked every minute.
+- **Vercel:** Vercel’s free plan runs cron only once a day, so turn on the included GitHub Action: in your fork, **Settings → Secrets and variables → Actions** → add `AUTODM_URL` (your app’s address) and `CRON_SECRET`. It calls `/api/cron/publish` every 10 minutes. Any other scheduler (cron-job.org, Upstash…) can call that URL with `Authorization: Bearer <CRON_SECRET>` instead.
+- Due posts also go out whenever a webhook arrives or you open the dashboard.
+
+## AI features (optional)
+
+Emoji reactions and comments that match an automation keyword are sorted for free. To sort the rest and get “What people keep asking”, add an [Anthropic API key](https://console.anthropic.com/settings/keys) in **Setup → AI comment sorting**. AutoDM uses Claude Haiku 5.5, labels each comment once and stores the label, so the same comment is never paid for twice (a fraction of a cent per hundred comments). Comments can be in any language, including romanized ones such as Manglish.
+
+Comment text is sent to Anthropic, so list Anthropic as a service provider in your privacy policy (the built-in `/privacy` page adds it while a key is set) and in Meta’s data-handling answers.
+
 ## Troubleshooting
 
 **Comments work, but DMs or button taps never arrive.** Meta drops these without any error. Check in this order:
@@ -109,17 +150,15 @@ Every self-hosted copy needs its own Meta app. That’s how Instagram’s API wo
 
 **An error in the Activity tab.** AutoDM shows a hint under the common ones (message access off, 24-hour window, missing permission, expired token, rate limits).
 
-## AI comment sorting (optional)
-
-Emoji reactions and comments that match an automation keyword are sorted for free. To sort the rest, add an [Anthropic API key](https://console.anthropic.com/settings/keys) in **Setup → AI comment sorting**. AutoDM then uses Claude Haiku 5.5 to label each comment once and stores the label, so the same comment is never paid for twice (a fraction of a cent per hundred comments). Comments can be in any language, including romanized ones such as Manglish.
-
-The comment text is sent to Anthropic, so list Anthropic as a service provider in your privacy policy (AutoDM's built-in `/privacy` page adds it automatically while a key is set) and in Meta's App Review data-handling answers.
+More in [docs/troubleshooting.md](docs/troubleshooting.md).
 
 ## Instagram rules to know
 
 - A comment can get **one** automatic DM, and only within 7 days.
 - After that, you can only message someone who replies or taps a button. That’s what the opening-DM button is for. It’s also the only way to see follow status, so the follow gate turns the button on.
 - If Instagram rejects a button message, AutoDM sends plain text with the link instead.
+- You can only DM someone within 24 hours of their last message or button tap. The inbox shows when a thread is outside that window.
+- Instagram allows 100 API-published posts per 24 hours.
 
 ## Configuration
 
@@ -128,16 +167,19 @@ The comment text is sent to Anthropic, so list Anthropic as a service provider i
 | `SECRET_KEY` | yes | Encrypts tokens and signs logins. At least 32 characters (`openssl rand -hex 32`). |
 | `DATABASE_URL` | on Vercel/Docker | Postgres connection string. Leave empty locally to use the built-in database. |
 | `PUBLIC_URL` | with tunnels | Your public https address. Detected automatically on Vercel. |
-| `CRON_SECRET` | no | Enables the daily token refresh on Vercel (Instagram-login tokens only; Unified login tokens don't expire). Without it, the token is refreshed while comments come in. |
-| `DRY_RUN` | no | `1` fakes all Instagram calls. |
+| `CRON_SECRET` | no | Protects the cron routes: daily housekeeping (`/api/cron`) and publishing (`/api/cron/publish`). |
+| `SCHEDULER_INTERVAL_SECONDS` | no | Self-hosted publishing check interval (default `60`, `0` turns it off). |
+| `DRY_RUN` | no | `1` fakes all Instagram calls, so you can click around without a Meta app. |
 | `GRAPH_VERSION` | no | Graph API version (default `v23.0`). |
-| `AI_MODEL` | no | Claude model for comment sorting (default `claude-haiku-5-5`). |
+| `AI_MODEL` | no | Claude model for comment sorting and summaries (default `claude-haiku-5-5`). |
 
 Everything else (password, Meta app secret, Instagram token, Anthropic key) is set in the dashboard and stored encrypted.
 
-## Tech
+## Roadmap & contributing
 
-Next.js · TypeScript · Postgres + Drizzle (PGlite locally) · Zod. See [CONTRIBUTING.md](CONTRIBUTING.md) to hack on it.
+See [ROADMAP.md](ROADMAP.md) for what’s next, and [CONTRIBUTING.md](CONTRIBUTING.md) to hack on it. Issues and pull requests are welcome.
+
+Next.js · TypeScript · Postgres + Drizzle (PGlite locally) · Zod · Claude (optional)
 
 ## License
 
