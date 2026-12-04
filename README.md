@@ -13,10 +13,10 @@ It uses Instagram’s official API (the same one ManyChat and SuperProfile use),
 
 If you find Rizzbox useful, consider supporting its development!
 
-<a href="https://buymeacoffee.com/shafivilayl1">
-<img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" width="200" alt="Buy Me A Coffee">
+<a href="https://buymeacoffee.com/shafivilay1" target="_blank">
+  <img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png"
+       alt="Buy Me a Coffee" width="200">
 </a>
-</div>
 
 ## What it does
 
@@ -193,8 +193,9 @@ If Rizzbox saves you time or helps your business, consider supporting its develo
 
 Your support helps us maintain the project, build new features and keep it open source.
 
-<a href="https://buymeacoffee.com/shafivilayl1" target="_blank">
-  <img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" width="200">
+<a href="https://buymeacoffee.com/shafivilay1" target="_blank">
+  <img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png"
+       alt="Buy Me a Coffee" width="200">
 </a>
 
 Every contribution is appreciated!
