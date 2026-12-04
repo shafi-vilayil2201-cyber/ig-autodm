@@ -6,6 +6,18 @@ It uses Instagram’s official API (the same one ManyChat and SuperProfile use),
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fshafi-vilayil2201-cyber%2Frizzbox&env=SECRET_KEY,CRON_SECRET&envDescription=SECRET_KEY%3A%20random%2064-character%20value%20(openssl%20rand%20-hex%2032).%20CRON_SECRET%3A%20any%20random%20value.&envLink=https%3A%2F%2Fgithub.com%2Fshafi-vilayil2201-cyber%2Frizzbox%23deploy-to-vercel&project-name=rizzbox&repository-name=rizzbox)
 
+
+<div align="center">
+
+☕ Support Open Source Development
+
+If you find Rizzbox useful, consider supporting its development!
+
+<a href="https://buymeacoffee.com/shafivilayl1">
+<img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" width="200" alt="Buy Me A Coffee">
+</a>
+</div>
+
 ## What it does
 
 **Comment & DM automations**
