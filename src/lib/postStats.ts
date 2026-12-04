@@ -7,7 +7,7 @@ export interface PostStats {
   clicks: number;
 }
 
-/** AutoDM results per post, from the activity log (kept for 90 days). */
+/** Rizzbox results per post, from the activity log (kept for 90 days). */
 export async function statsByPost(): Promise<Record<string, PostStats>> {
   const db = await getDb();
   const rows = await db

@@ -83,7 +83,7 @@ export default function Posts({ aiEnabled, onSetupAi }: { aiEnabled: boolean; on
       <div className="row-between head">
         <div>
           <h1>Posts</h1>
-          <p className="muted">What people are saying under each post, and what AutoDM did there.</p>
+          <p className="muted">What people are saying under each post, and what Rizzbox did there.</p>
         </div>
         <button onClick={load}>Refresh</button>
       </div>
@@ -102,7 +102,7 @@ export default function Posts({ aiEnabled, onSetupAi }: { aiEnabled: boolean; on
               <div className="caption">{p.caption || 'No caption'}</div>
               <div className="meta">💬 {p.comments_count ?? 0} · ❤️ {p.like_count ?? 0}</div>
               {(p.stats.triggered > 0 || p.stats.linksSent > 0) && (
-                <div className="meta autodm">✦ {p.stats.triggered} triggered · {p.stats.linksSent} links · {p.stats.clicks} clicks</div>
+                <div className="meta rbx">✦ {p.stats.triggered} triggered · {p.stats.linksSent} links · {p.stats.clicks} clicks</div>
               )}
             </div>
           </button>

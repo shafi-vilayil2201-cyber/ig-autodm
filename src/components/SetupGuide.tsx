@@ -178,7 +178,7 @@ export default function SetupGuide({ status: s, refresh, onCreateAutomation }: {
           <li>Once approved, switch the app to <b>Live</b>.</li>
           <li>
             Using insights or the scheduler too? Also request <code>instagram_manage_insights</code> / <code>instagram_content_publish</code>.
-            Step-by-step guide: <a href="https://github.com/shafi-vilayil2201-cyber/ig-autodm/blob/main/docs/app-review.md" target="_blank" rel="noreferrer">docs/app-review.md</a>
+            Step-by-step guide: <a href="https://github.com/shafi-vilayil2201-cyber/rizzbox/blob/main/docs/app-review.md" target="_blank" rel="noreferrer">docs/app-review.md</a>
           </li>
         </ol>
       </div>

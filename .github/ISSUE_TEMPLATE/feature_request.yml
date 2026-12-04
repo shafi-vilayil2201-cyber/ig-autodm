@@ -11,7 +11,7 @@ body:
   - type: textarea
     id: idea
     attributes:
-      label: What would you like AutoDM to do?
+      label: What would you like Rizzbox to do?
   - type: textarea
     id: permissions
     attributes:

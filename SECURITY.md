@@ -6,7 +6,7 @@ Please **don’t open a public issue** for security problems.
 Use GitHub’s private reporting instead: this repository → **Security** → **Report a vulnerability**.
 You’ll get a reply within a few days.
 
-## How AutoDM protects your account
+## How Rizzbox protects your account
 
 - **Encrypted secrets:** your Instagram access token and Meta app secret are stored encrypted (AES-256-GCM) with a key derived from `SECRET_KEY`, which never goes in the database.
 - **Verified webhooks:** every webhook must carry a valid Meta signature (`X-Hub-Signature-256`). Without a saved app secret, webhooks are refused.

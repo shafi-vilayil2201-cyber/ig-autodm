@@ -185,7 +185,7 @@ table.log { width: 100%; border-collapse: collapse; font-size: 14px; }
 .post-body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 4px; }
 .post-body .caption { font-size: 13.5px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .post-body .meta { font-size: 12.5px; color: var(--muted); }
-.post-body .autodm { color: var(--accent-2); font-weight: 600; }
+.post-body .rbx { color: var(--accent-2); font-weight: 600; }
 .back { margin-bottom: 12px; }
 .post-head { display: grid; grid-template-columns: 140px 1fr; gap: 20px; align-items: start; }
 .post-head img, .post-ph { width: 140px; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 10px; }

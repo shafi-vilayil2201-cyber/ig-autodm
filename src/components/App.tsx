@@ -45,7 +45,7 @@ export default function App({ initialStatus, initialAutomations }: { initialStat
   return (
     <>
       <header className="top">
-        <div className="brand"><span className="logo">✦</span> AutoDM</div>
+        <div className="brand"><span className="logo">✦</span> Rizzbox</div>
         <nav>
           <button className={`tab ${tab === 'automations' ? 'active' : ''}`} onClick={() => go('automations')}>Automations</button>
           <button className={`tab ${tab === 'posts' ? 'active' : ''}`} onClick={() => go('posts')}>Posts</button>

@@ -238,7 +238,7 @@ try {
     assert.doesNotMatch(JSON.stringify(r.data), /EAAfake/);
   });
 
-  await check('posts show comment counts and what AutoDM did on each one', async () => {
+  await check('posts show comment counts and what Rizzbox did on each one', async () => {
     const r = await api('/posts');
     assert.equal(r.status, 200, JSON.stringify(r.data));
     const byId = Object.fromEntries(r.data.posts.map((p) => [p.id, p]));

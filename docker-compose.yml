@@ -1,4 +1,4 @@
-# Run AutoDM with its own Postgres:
+# Run Rizzbox with its own Postgres:
 #   1. echo "SECRET_KEY=$(openssl rand -hex 32)" > .env.docker
 #   2. docker compose up -d
 #   3. open http://localhost:3000

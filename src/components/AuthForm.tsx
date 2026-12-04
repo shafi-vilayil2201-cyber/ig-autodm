@@ -26,10 +26,10 @@ export default function AuthForm({ mode }: { mode: 'setup' | 'login' }) {
   return (
     <div className="auth">
       <div className="card">
-        <div className="brand"><span className="logo">✦</span> AutoDM</div>
+        <div className="brand"><span className="logo">✦</span> Rizzbox</div>
         {mode === 'setup' ? (
           <>
-            <h2>Welcome! Let’s secure your AutoDM</h2>
+            <h2>Welcome! Let’s secure your Rizzbox</h2>
             <p className="muted">
               Prove this server is yours by pasting its <code>SECRET_KEY</code>, then choose the password you’ll use to log in.
             </p>
