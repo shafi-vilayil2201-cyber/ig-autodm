@@ -1,0 +1,8 @@
+# Pull requests request a review from the maintainer automatically.
+*                     @shafi-vilayil2201-cyber
+
+# Security-sensitive areas: changes here always get a careful review.
+/src/lib/crypto.ts    @shafi-vilayil2201-cyber
+/src/lib/auth.ts      @shafi-vilayil2201-cyber
+/src/lib/ai/          @shafi-vilayil2201-cyber
+/.github/workflows/   @shafi-vilayil2201-cyber

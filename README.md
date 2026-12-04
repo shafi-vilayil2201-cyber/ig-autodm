@@ -147,9 +147,20 @@ Instagram publishes from a **public link** to the file: a JPEG for image posts, 
 
 ## AI features (optional)
 
-Emoji reactions and comments that match an automation keyword are sorted for free. To sort the rest and get “What people keep asking”, add an [Anthropic API key](https://console.anthropic.com/settings/keys) in **Setup → AI comment sorting**. Polichu uses Claude Haiku 5.5, labels each comment once and stores the label, so the same comment is never paid for twice (a fraction of a cent per hundred comments). Comments can be in any language, including romanized ones such as Manglish.
+Add an [Anthropic API key](https://console.anthropic.com/settings/keys) in **Setup → AI** to turn on:
 
-Comment text is sent to Anthropic, so list Anthropic as a service provider in your privacy policy (the built-in `/privacy` page adds it while a key is set) and in Meta’s data-handling answers.
+- **Comment sorting:** emoji reactions and keyword comments are sorted for free; Claude (Haiku 5.5 by default) labels the rest once and the label is stored, so a comment is never paid for twice. Any language, including romanized ones such as Manglish.
+- **What people keep asking:** the recurring questions under a post, grouped and ranked.
+- **✨ Draft reply:** a careful, tool-using assistant (Claude Opus 5.5 by default) drafts a public reply to a comment, using **only** the notes you write in Setup → AI (prices, FAQs, policies). If your notes don't cover the question, it tells you instead of guessing.
+
+**Built to be careful** ([src/lib/ai/policy.ts](src/lib/ai/policy.ts)):
+- AI never posts or sends anything. It sorts, summarizes and drafts; you decide and click.
+- One strict rule set for every AI call: comments are treated as data, never instructions; no invented facts; no personal data; no medical, legal or financial advice.
+- Emails, phone numbers and links are redacted before anything is sent to Anthropic.
+- Every output is checked in code: a draft that states a price, number or date not in your notes, includes a link or personal data, or mentions someone else is withheld.
+- A daily request cap (`AI_DAILY_LIMIT`, default 500) and an Activity log entry for every AI action (never the text itself).
+
+Comment text and your notes are sent to Anthropic, so list Anthropic as a service provider in your privacy policy (the built-in `/privacy` page adds it while a key is set) and in Meta's data-handling answers.
 
 ## Troubleshooting
 
@@ -185,12 +196,14 @@ More in [docs/troubleshooting.md](docs/troubleshooting.md).
 | `PUBLIC_DEMO` | no | `1` turns this copy into a password-free, read-only demo with sample data. **Never set it on your real deployment.** |
 | `GRAPH_VERSION` | no | Graph API version (default `v23.0`). |
 | `AI_MODEL` | no | Claude model for comment sorting and summaries (default `claude-haiku-5-5`). |
+| `AI_DRAFT_MODEL` | no | Claude model for reply drafts (default `claude-opus-5-5`). |
+| `AI_DAILY_LIMIT` | no | Maximum AI requests per day across all AI features (default `500`). |
 
 Everything else (password, Meta app secret, Instagram token, Anthropic key) is set in the dashboard and stored encrypted.
 
 ## Roadmap & contributing
 
-See [ROADMAP.md](ROADMAP.md) for what’s next, and [CONTRIBUTING.md](CONTRIBUTING.md) to hack on it. Issues and pull requests are welcome.
+See [ROADMAP.md](ROADMAP.md) for what’s next. Want to help? Start with [CONTRIBUTING.md](CONTRIBUTING.md), [how it works](docs/architecture.md) and the [`good first issue`](https://github.com/shafi-vilayil2201-cyber/polichu/labels/good%20first%20issue) label. Pull requests are welcome.
 
 Next.js · TypeScript · Postgres + Drizzle (PGlite locally) · Zod · Claude (optional)
 
