@@ -328,6 +328,20 @@ try {
     assert.equal((await api('/leads')).data.length, 0);
   });
 
+  await check('DM inbox: threads, a thread, and replies inside the 24-hour window', async () => {
+    const list = await api('/inbox');
+    assert.equal(list.status, 200, JSON.stringify(list.data));
+    assert.equal(list.data.threads[0].user.username, 'sarah');
+    assert.equal(list.data.threads[0].last.text, 'Thanks for the guide!');
+    const t = await api('/inbox/conv_1');
+    assert.deepEqual(t.data.messages.map((m) => m.fromMe), [false, true, false]);
+    assert.equal(t.data.windowOpen, true);
+    assert.equal((await api('/inbox/conv_2')).data.windowOpen, false);
+    n = calls().length;
+    assert.equal((await api('/inbox/conv_1', { userId: 'u_sarah', username: 'sarah', text: 'You’re welcome!' })).status, 200);
+    assert.match(since(n), /messages.*"id":"u_sarah".*welcome/);
+  });
+
   await check('reply to a comment from the dashboard', async () => {
     n = calls().length;
     const r = await api('/comments/media_1_c2/reply', { text: '@dev_raj Steps are in the pinned comment', mediaId: 'media_1', username: 'dev_raj' });

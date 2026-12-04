@@ -8,9 +8,10 @@ import SetupGuide, { setupProgress } from './SetupGuide';
 import Activity from './Activity';
 import Posts from './Posts';
 import Leads from './Leads';
+import Inbox from './Inbox';
 import AccountSettings from './AccountSettings';
 
-type Tab = 'automations' | 'posts' | 'leads' | 'activity' | 'setup';
+type Tab = 'automations' | 'posts' | 'inbox' | 'leads' | 'activity' | 'setup';
 
 export default function App({ initialStatus, initialAutomations }: { initialStatus: Status; initialAutomations: Automation[] }) {
   const [status, setStatus] = useState(initialStatus);
@@ -46,6 +47,7 @@ export default function App({ initialStatus, initialAutomations }: { initialStat
         <nav>
           <button className={`tab ${tab === 'automations' ? 'active' : ''}`} onClick={() => go('automations')}>Automations</button>
           <button className={`tab ${tab === 'posts' ? 'active' : ''}`} onClick={() => go('posts')}>Posts</button>
+          <button className={`tab ${tab === 'inbox' ? 'active' : ''}`} onClick={() => go('inbox')}>Inbox</button>
           <button className={`tab ${tab === 'leads' ? 'active' : ''}`} onClick={() => go('leads')}>Leads</button>
           <button className={`tab ${tab === 'activity' ? 'active' : ''}`} onClick={() => go('activity')}>Activity</button>
           <button className={`tab ${tab === 'setup' ? 'active' : ''}`} onClick={() => go('setup')}>
@@ -101,6 +103,7 @@ export default function App({ initialStatus, initialAutomations }: { initialStat
             }}
           />
         )}
+        {tab === 'inbox' && <Inbox />}
         {tab === 'leads' && <Leads />}
         {tab === 'activity' && <Activity />}
         {tab === 'setup' && (

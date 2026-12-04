@@ -223,3 +223,23 @@ table.log { width: 100%; border-collapse: collapse; font-size: 14px; }
 .btn-link { display: inline-block; border: 1px solid var(--line); background: #fff; padding: 9px 16px; border-radius: 10px; color: var(--ink); text-decoration: none; font-weight: 500; }
 .btn-link:hover { border-color: #cfc8da; }
 nav { overflow-x: auto; }
+/* ---- Inbox ---- */
+.inbox { display: grid; grid-template-columns: 320px 1fr; gap: 16px; align-items: start; }
+.threads { padding: 6px; max-height: 70vh; overflow: auto; margin: 0; }
+.thread { width: 100%; display: flex; gap: 10px; text-align: left; border: 0; padding: 10px; border-radius: 10px; background: none; }
+.thread:hover, .thread.on { background: var(--soft); }
+.thread-body { flex: 1; min-width: 0; }
+.thread-body .hint { margin: 0; }
+.thread-last { color: var(--muted); font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.thread-view { min-height: 420px; margin: 0; display: flex; flex-direction: column; }
+.thread-inner { display: flex; flex-direction: column; gap: 12px; height: 100%; }
+.thread-head { border-bottom: 1px solid var(--line); padding-bottom: 10px; }
+.msgs { display: flex; flex-direction: column; gap: 6px; max-height: 55vh; overflow: auto; padding: 4px; }
+.msgs .bubble { max-width: 75%; }
+.back-mobile { display: none; }
+@media (max-width: 800px) {
+  .inbox { grid-template-columns: 1fr; }
+  .inbox.has-open .threads { display: none; }
+  .inbox:not(.has-open) .thread-view { display: none; }
+  .back-mobile { display: inline; }
+}

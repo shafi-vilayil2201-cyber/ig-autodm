@@ -195,6 +195,28 @@ export async function accountOverview(c: Conn): Promise<{ followers?: number; po
   return out;
 }
 
+// ---- DM inbox -----------------------------------------------------------------------------------
+
+export interface DmMessage { id: string; message?: string; created_time: string; from?: { id: string; username?: string } }
+export interface Conversation {
+  id: string;
+  updated_time: string;
+  participants?: { data: { id: string; username?: string }[] };
+  messages?: { data: DmMessage[] };
+}
+
+/** Latest DM threads, each with its newest message. */
+export const listConversations = (c: Conn) =>
+  request<{ data?: Conversation[] }>('GET', `${owner(c)}/conversations`, c, {
+    query: { platform: 'instagram', fields: 'id,updated_time,participants,messages.limit(1){message,from,created_time}', limit: '30' },
+  });
+
+/** The last 40 messages of one thread, newest first. */
+export const getConversation = (c: Conn, id: string) =>
+  request<Conversation>('GET', `/${encodeURIComponent(id)}`, c, {
+    query: { fields: 'id,updated_time,participants,messages.limit(40){id,message,from,created_time}' },
+  });
+
 export const subscribeWebhooks = (c: Conn) =>
   request('POST', `${owner(c)}/subscribed_apps`, c, { query: { subscribed_fields: 'comments,messages,messaging_postbacks' } });
 
@@ -290,6 +312,30 @@ function dryResponse(method: string, path: string, query: Query, body: unknown, 
     return { data: names.map((name) => ({ name, total_value: { value: fake[name] ?? 0 } })) };
   }
   if (query.fields === 'followers_count,media_count') return { followers_count: 2480, media_count: 37 };
+  if (path.endsWith('/conversations') && query.fields?.includes('participants')) {
+    const now = Date.now();
+    return {
+      data: [
+        { id: 'conv_1', updated_time: new Date(now - 60e3).toISOString(), participants: { data: [{ id: '17841400000000000', username: 'your_account' }, { id: 'u_sarah', username: 'sarah' }] },
+          messages: { data: [{ id: 'm3', message: 'Thanks for the guide!', from: { id: 'u_sarah', username: 'sarah' }, created_time: new Date(now - 60e3).toISOString() }] } },
+        { id: 'conv_2', updated_time: new Date(now - 3 * 86400e3).toISOString(), participants: { data: [{ id: '17841400000000000', username: 'your_account' }, { id: 'u_old', username: 'old_friend' }] },
+          messages: { data: [{ id: 'm9', message: 'Hey, long time!', from: { id: 'u_old', username: 'old_friend' }, created_time: new Date(now - 3 * 86400e3).toISOString() }] } },
+      ],
+    };
+  }
+  if (path === '/conv_1' || path === '/conv_2') {
+    const now = Date.now();
+    const other = path === '/conv_1' ? { id: 'u_sarah', username: 'sarah' } : { id: 'u_old', username: 'old_friend' };
+    const me = { id: '17841400000000000', username: 'your_account' };
+    return {
+      id: path.slice(1), updated_time: new Date(now).toISOString(), participants: { data: [me, other] },
+      messages: { data: [
+        { id: 'm3', message: 'Thanks for the guide!', from: other, created_time: new Date(now - 60e3).toISOString() },
+        { id: 'm2', message: 'Here’s your link 👇', from: me, created_time: new Date(now - 120e3).toISOString() },
+        { id: 'm1', message: 'LINK', from: other, created_time: new Date(now - 180e3).toISOString() },
+      ] },
+    };
+  }
   if (path.endsWith('/subscribed_apps')) return method === 'GET' ? { data: [{ subscribed_fields: ['comments', 'messages', 'messaging_postbacks'] }] } : { success: true };
   if (path.endsWith('/conversations') || path === '/me/permissions') return { data: [] };
   if (path.endsWith('/messages')) return { recipient_id: b?.recipient?.id || 'igsid_dry', message_id: 'm_dry' };
