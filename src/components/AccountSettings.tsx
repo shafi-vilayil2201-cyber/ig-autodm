@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Check } from '@/lib/instagram';
 import type { Status } from '@/lib/status';
 import { api, toast } from './api';
@@ -125,8 +125,10 @@ export default function AccountSettings({ status: s, refresh }: { status: Status
           </form>
         )}
         {aiErr && <p className="error">{aiErr}</p>}
+        {s.ai && <KnowledgeNotes />}
         <p className="hint">
           Get a key at <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noreferrer">console.anthropic.com</a>. It’s stored encrypted.
+          AI never posts or sends anything by itself: it sorts, summarizes and drafts, and you decide.
           Comment text is sent to Anthropic to sort it, so mention Anthropic as a service provider in your privacy policy and in Meta’s data handling answers.
         </p>
       </div>
@@ -140,5 +142,41 @@ export default function AccountSettings({ status: s, refresh }: { status: Status
         </form>
       </div>
     </div>
+  );
+}
+
+/** The creator's notes: the only facts AI reply drafts are allowed to use. */
+function KnowledgeNotes() {
+  const [text, setText] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  useEffect(() => { api<{ text: string }>('/knowledge').then((k) => setText(k.text)).catch(() => setText('')); }, []);
+  if (text === null) return null;
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setMsg('');
+    try {
+      const r = await api<{ notes: number }>('/knowledge', { body: { text } });
+      setMsg(`Saved ${r.notes} note${r.notes === 1 ? '' : 's'}.`);
+    } catch (err) {
+      setMsg((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form className="stack" onSubmit={save} style={{ marginTop: 16 }}>
+      <h4 style={{ margin: 0 }}>Notes for AI reply drafts</h4>
+      <p className="hint" style={{ margin: 0 }}>
+        The only facts “✨ Draft reply” may use: prices, products, FAQs, policies. Leave a blank line between notes.
+        If a comment asks something that isn’t here, the draft tells you instead of guessing. Don’t put private data here: notes are sent to Anthropic.
+      </p>
+      <textarea rows={7} maxLength={20000} value={text} onChange={(e) => setText(e.target.value)} aria-label="Notes for AI reply drafts"
+        placeholder={'The AI course costs ₹999 and includes lifetime access.\n\nThe course is in Malayalam with English subtitles.\n\nFor collaborations, DM me with your brand and budget.'} />
+      <div className="row"><button className="primary" disabled={busy}>{busy ? 'Saving…' : 'Save notes'}</button>{msg && <span className="hint" style={{ margin: 0 }}>{msg}</span>}</div>
+    </form>
   );
 }

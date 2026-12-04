@@ -8,7 +8,7 @@ interface Log { id: number; at: string; type: string; automation: string | null;
 const LABEL: Record<string, string> = {
   comment: 'Comment', dm: 'DM', story_reply: 'Story reply', public_reply: 'Public reply', opening_sent: 'Opening DM',
   follow_ask: 'Asked to follow', link_sent: 'Link sent', skipped: 'Skipped', no_match: 'No match', error: 'Error',
-  connected: 'Connected', token_refreshed: 'Token refreshed', click: 'Link clicked', manual_reply: 'You replied', email_ask: 'Asked for email', lead: 'New lead', manual_dm: 'You sent a DM', published: 'Post published', welcome: 'Welcome sent', ice_breaker: 'Ice breaker answered',
+  connected: 'Connected', token_refreshed: 'Token refreshed', click: 'Link clicked', manual_reply: 'You replied', email_ask: 'Asked for email', lead: 'New lead', manual_dm: 'You sent a DM', published: 'Post published', welcome: 'Welcome sent', ice_breaker: 'Ice breaker answered', ai_sort: 'AI sorted comments', ai_summary: 'AI summarized a post', ai_draft: 'AI drafted a reply',
 };
 
 export default function Activity() {

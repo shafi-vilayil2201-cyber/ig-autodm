@@ -234,7 +234,7 @@ function PostDetail({ post, onBack, aiEnabled, onSetupAi }: { post: Post; onBack
           </div>
           <div className="card pc-list">
             {visible.length === 0 && <p className="muted" style={{ margin: 0 }}>No comments here.</p>}
-            {visible.map((c) => <CommentRow key={c.id} c={c} mediaId={post.id} />)}
+            {visible.map((c) => <CommentRow key={c.id} c={c} mediaId={post.id} aiEnabled={aiEnabled} />)}
           </div>
           {data.comments.length >= 500 && <p className="hint">Showing the latest 500 comments.</p>}
         </>
@@ -243,12 +243,31 @@ function PostDetail({ post, onBack, aiEnabled, onSetupAi }: { post: Post; onBack
   );
 }
 
-function CommentRow({ c, mediaId }: { c: SortedComment; mediaId: string }) {
+interface Draft { reply: string; confidence: 'high' | 'medium' | 'low'; needsHuman: boolean; reason: string; sources: string[]; warnings: string[] }
+
+function CommentRow({ c, mediaId, aiEnabled }: { c: SortedComment; mediaId: string; aiEnabled: boolean }) {
   const [replying, setReplying] = useState(false);
   const [text, setText] = useState(c.username ? `@${c.username} ` : '');
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [drafting, setDrafting] = useState(false);
   const cat = CAT[c.category];
+  const canDraft = aiEnabled && !c.mine && !!c.text.trim() && c.category !== 'spam' && c.category !== 'emoji';
+
+  async function makeDraft() {
+    setDrafting(true);
+    try {
+      const d = await api<Draft>(`/comments/${c.id}/draft`, { body: { mediaId, text: c.text, username: c.username, category: c.category } });
+      setDraft(d);
+      if (d.reply) setText(d.reply);
+      setReplying(true);
+    } catch (e) {
+      alert((e as Error).message);
+    } finally {
+      setDrafting(false);
+    }
+  }
 
   async function send() {
     setBusy(true);
@@ -275,10 +294,19 @@ function CommentRow({ c, mediaId }: { c: SortedComment; mediaId: string }) {
         </div>
         <div className="pc-text">{c.text}</div>
         {!c.mine && !replying && (
-          <button className="link" onClick={() => setReplying(true)}>{sent ? 'Replied ✓ · Reply again' : 'Reply'}</button>
+          <div className="row" style={{ gap: 14 }}>
+            <button className="link" onClick={() => setReplying(true)}>{sent ? 'Replied ✓ · Reply again' : 'Reply'}</button>
+            {canDraft && <button className="link" onClick={makeDraft} disabled={drafting}>{drafting ? 'Drafting…' : '✨ Draft reply'}</button>}
+          </div>
         )}
         {replying && (
           <div className="pc-reply">
+            {draft && (
+              <p className={`draft-note ${draft.needsHuman ? 'warn' : ''}`}>
+                {draft.needsHuman ? '✋ Needs you: ' : `✨ AI draft (${draft.confidence} confidence). Check it before posting. `}
+                {draft.reason}
+              </p>
+            )}
             <textarea rows={2} value={text} maxLength={2200} onChange={(e) => setText(e.target.value)} aria-label={`Reply to ${c.username || 'comment'}`} autoFocus />
             <div className="row">
               <button className="primary" disabled={busy || !text.trim()} onClick={send}>{busy ? 'Posting…' : 'Post reply'}</button>

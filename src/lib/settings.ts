@@ -48,7 +48,14 @@ export interface AiSetting {
   model: string;
 }
 
+/** The creator's own notes (FAQ, products, prices, policies). The only facts AI reply drafts may use. */
+export interface KnowledgeSetting {
+  text: string;
+  updatedAt: string;
+}
+
 interface SettingMap {
+  knowledge: KnowledgeSetting;
   welcome: WelcomeSetting;
   ai: AiSetting;
   admin: AdminSetting;

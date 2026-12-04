@@ -1,6 +1,6 @@
 import { fail, guard, json, rateLimit } from '@/lib/auth';
 import { listAutomations } from '@/lib/automations';
-import { AiKeyError, sortComments, summarizePost } from '@/lib/comments';
+import { AiBudgetError, AiKeyError, sortComments, summarizePost } from '@/lib/comments';
 import * as ig from '@/lib/instagram';
 import { getAiKey, getConnection, getSetting } from '@/lib/settings';
 
@@ -23,6 +23,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     return json(await summarizePost({ mediaId: id, caption: media.caption ?? '', comments: sorted.comments, ai }));
   } catch (e) {
     if (e instanceof AiKeyError) return fail(e.message, 400);
+    if (e instanceof AiBudgetError) return fail(e.message, 429);
     return fail((e as Error).message, 502);
   }
 }
