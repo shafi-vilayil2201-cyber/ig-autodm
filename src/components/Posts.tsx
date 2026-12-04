@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { Media } from '@/lib/instagram';
-import type { Category, SortedComment } from '@/lib/comments';
+import type { Insights, Media } from '@/lib/instagram';
+import type { Category, PostSummary, SortedComment } from '@/lib/comments';
 import type { PostStats } from '@/lib/postStats';
 import { api, toast } from './api';
 
@@ -32,6 +32,27 @@ const CAT = Object.fromEntries(CATS.map((c) => [c.key, c])) as Record<Category, 
 
 const thumb = (m: Media) => (m.media_type === 'VIDEO' ? m.thumbnail_url : m.media_url);
 const kind = (m: Media) => (m.media_product_type === 'REELS' ? 'Reel' : m.media_type === 'CAROUSEL_ALBUM' ? 'Carousel' : m.media_type === 'VIDEO' ? 'Video' : 'Post');
+
+const fmt = (n?: number) => (n === undefined ? '–' : n >= 10000 ? `${(n / 1000).toFixed(n >= 100000 ? 0 : 1)}k` : n.toLocaleString());
+
+interface Overview { followers?: number; posts?: number; insights?: Insights; insightsError?: string }
+
+function OverviewStrip() {
+  const [o, setO] = useState<Overview | null>(null);
+  useEffect(() => { api<{ overview: Overview | null }>('/overview').then((r) => setO(r.overview)).catch(() => setO(null)); }, []);
+  if (!o) return null;
+  const i = o.insights;
+  return (
+    <div className="card overview">
+      <div><b>{fmt(o.followers)}</b><span>Followers</span></div>
+      <div><b>{fmt(o.posts)}</b><span>Posts</span></div>
+      <div><b>{fmt(i?.reach)}</b><span>Reach · 28 days</span></div>
+      <div><b>{fmt(i?.views)}</b><span>Views · 28 days</span></div>
+      <div><b>{fmt(i?.accounts_engaged)}</b><span>Engaged accounts</span></div>
+      {o.insightsError && <p className="hint span-all">Reach and views need the insights permission. See the Posts section of the README.</p>}
+    </div>
+  );
+}
 
 function ago(iso?: string) {
   if (!iso) return '';
@@ -66,6 +87,7 @@ export default function Posts({ aiEnabled, onSetupAi }: { aiEnabled: boolean; on
         </div>
         <button onClick={load}>Refresh</button>
       </div>
+      <OverviewStrip />
       {error && <p className="error">{error}</p>}
       <div className="posts">
         {posts === null && <p className="muted">Loading your posts…</p>}
@@ -112,6 +134,28 @@ function PostDetail({ post, onBack, aiEnabled, onSetupAi }: { post: Post; onBack
   );
   const total = data?.comments.filter((c) => !(hideMine && c.mine)).length ?? 0;
 
+  const [ins, setIns] = useState<{ insights: Insights | null; error?: string } | null>(null);
+  useEffect(() => {
+    api<{ insights: Insights | null; error?: string }>(`/posts/${post.id}/insights?reel=${post.media_product_type === 'REELS' ? 1 : 0}`)
+      .then(setIns)
+      .catch((e) => setIns({ insights: null, error: (e as Error).message }));
+  }, [post.id, post.media_product_type]);
+
+  const [summary, setSummary] = useState<PostSummary | null>(null);
+  const [summaryBusy, setSummaryBusy] = useState(false);
+  const [summaryErr, setSummaryErr] = useState('');
+  async function summarize() {
+    setSummaryBusy(true);
+    setSummaryErr('');
+    try {
+      setSummary(await api<PostSummary>(`/posts/${post.id}/summary`, { body: {} }));
+    } catch (e) {
+      setSummaryErr((e as Error).message);
+    } finally {
+      setSummaryBusy(false);
+    }
+  }
+
   return (
     <>
       <button className="link back" onClick={onBack}>← All posts</button>
@@ -126,9 +170,40 @@ function PostDetail({ post, onBack, aiEnabled, onSetupAi }: { post: Post; onBack
             <div><b>{post.stats.linksSent}</b><span>Links sent</span></div>
             <div><b>{post.stats.clicks}</b><span>Clicks</span></div>
           </div>
+          {ins?.insights && (
+            <div className="stats insights">
+              <div><b>{fmt(ins.insights.views)}</b><span>Views</span></div>
+              <div><b>{fmt(ins.insights.reach)}</b><span>Reach</span></div>
+              <div><b>{fmt(ins.insights.saved)}</b><span>Saves</span></div>
+              <div><b>{fmt(ins.insights.shares)}</b><span>Shares</span></div>
+              {ins.insights.ig_reels_avg_watch_time !== undefined && (
+                <div><b>{(ins.insights.ig_reels_avg_watch_time / 1000).toFixed(1)}s</b><span>Avg watch</span></div>
+              )}
+            </div>
+          )}
+          {ins?.error && <p className="hint">{ins.error}</p>}
           {post.permalink && <a href={post.permalink} target="_blank" rel="noreferrer" className="hint">Open on Instagram ↗</a>}
         </div>
       </div>
+
+      {aiEnabled && (
+        <div className="card asks">
+          <div className="row-between">
+            <h3 style={{ margin: 0 }}>What people keep asking</h3>
+            <button onClick={summarize} disabled={summaryBusy}>{summaryBusy ? 'Reading comments…' : summary ? 'Refresh' : 'Summarize'}</button>
+          </div>
+          {summaryErr && <p className="error">{summaryErr}</p>}
+          {summary && summary.topics.length === 0 && <p className="muted" style={{ margin: '8px 0 0' }}>No questions, buying or collab asks under this post yet.</p>}
+          {summary && summary.topics.length > 0 && (
+            <ol>
+              {summary.topics.map((t, i) => (
+                <li key={i}><span className="pc-cat" style={{ ['--c' as string]: CAT[t.kind].color }}>{t.count}×</span> {t.question}</li>
+              ))}
+            </ol>
+          )}
+          {!summary && !summaryErr && <p className="hint">Groups the questions, buying asks, collab requests and concerns under this post, so you know what to answer in a pinned comment or your next video.</p>}
+        </div>
+      )}
 
       {!aiEnabled && (
         <div className="warn" style={{ marginBottom: 14 }}>

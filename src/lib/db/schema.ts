@@ -72,6 +72,14 @@ export const commentLabels = pgTable('comment_labels', {
   createdAt: ts('created_at'),
 });
 
+/** AI summary of what people ask under a post, cached until there are new comments. */
+export const postSummaries = pgTable('post_summaries', {
+  mediaId: text('media_id').primaryKey(),
+  summary: jsonb('summary').notNull(),
+  commentCount: integer('comment_count').notNull(),
+  createdAt: ts('created_at'),
+});
+
 export const rateLimits = pgTable('rate_limits', {
   key: text('key').primaryKey(),
   count: integer('count').notNull(),
@@ -138,6 +146,12 @@ CREATE TABLE IF NOT EXISTS comment_labels (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS comment_labels_media_idx ON comment_labels (media_id);
+CREATE TABLE IF NOT EXISTS post_summaries (
+  media_id text PRIMARY KEY,
+  summary jsonb NOT NULL,
+  comment_count integer NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
 CREATE TABLE IF NOT EXISTS rate_limits (
   key text PRIMARY KEY,
   count integer NOT NULL,

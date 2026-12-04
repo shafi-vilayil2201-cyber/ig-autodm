@@ -212,3 +212,11 @@ table.log { width: 100%; border-collapse: collapse; font-size: 14px; }
 .pc .link { align-self: flex-start; font-size: 13px; }
 .pc-reply { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
 @media (max-width: 700px) { .post-head { grid-template-columns: 1fr; } .post-head img, .post-ph { width: 100%; max-width: 260px; } }
+.overview { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; text-align: center; }
+.overview b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
+.overview span { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.overview .span-all { grid-column: 1 / -1; margin: 4px 0 0; }
+.stats.insights { grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); border-top: 0; padding-top: 0; }
+.asks ol { margin: 12px 0 0; padding-left: 20px; display: grid; gap: 8px; }
+.asks .pc-cat { margin: 0 6px 0 0; }
+@media (max-width: 700px) { .overview { grid-template-columns: repeat(2, 1fr); } }

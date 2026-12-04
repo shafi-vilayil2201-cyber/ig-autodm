@@ -289,6 +289,19 @@ try {
     assert.equal(r.data.counts.other, 0);
   });
 
+  await check('insights per post, account overview and the top-questions summary', async () => {
+    const i = await api('/posts/media_1/insights?reel=1');
+    assert.equal(i.data.insights.views, 1840);
+    assert.equal(i.data.insights.ig_reels_avg_watch_time, 7400);
+    const o = await api('/overview');
+    assert.equal(o.data.overview.followers, 2480);
+    assert.equal(o.data.overview.insights.reach, 1320);
+    const s = await api('/posts/media_1/summary', {});
+    assert.equal(s.status, 200, JSON.stringify(s.data));
+    assert.ok(s.data.topics.length >= 3 && s.data.basedOn >= 3, JSON.stringify(s.data));
+    assert.ok(s.data.topics.some((t) => t.kind === 'collab'));
+  });
+
   await check('reply to a comment from the dashboard', async () => {
     n = calls().length;
     const r = await api('/comments/media_1_c2/reply', { text: '@dev_raj Steps are in the pinned comment', mediaId: 'media_1', username: 'dev_raj' });

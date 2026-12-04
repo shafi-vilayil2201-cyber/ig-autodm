@@ -150,6 +150,51 @@ export async function listComments(c: Conn, mediaId: string, max = 500): Promise
   return out.slice(0, max);
 }
 
+// ---- Insights (needs instagram_manage_insights / instagram_business_manage_insights) -----------
+
+export type Insights = Record<string, number>;
+
+type InsightRow = { name: string; values?: { value: number }[]; total_value?: { value: number } };
+const readInsights = (rows: InsightRow[] = []): Insights =>
+  Object.fromEntries(rows.map((r) => [r.name, Number(r.total_value?.value ?? r.values?.[0]?.value ?? 0)]));
+
+/** Views, reach, saves, shares… for one post. Reels also get the average watch time (ms). */
+export async function mediaInsights(c: Conn, mediaId: string, isReel: boolean): Promise<Insights> {
+  const base = 'views,reach,saved,shares,total_interactions';
+  const tries = isReel ? [base + ',ig_reels_avg_watch_time', base, 'reach,saved'] : [base, 'reach,saved'];
+  let last: unknown;
+  for (const metric of tries) {
+    try {
+      const r = await request<{ data?: InsightRow[] }>('GET', `/${encodeURIComponent(mediaId)}/insights`, c, { query: { metric } });
+      return readInsights(r.data);
+    } catch (e) {
+      last = e; // older posts or some media types don't support every metric: try a smaller set
+    }
+  }
+  throw last;
+}
+
+/** Followers plus the last 28 days of reach, views and engaged accounts. */
+export async function accountOverview(c: Conn): Promise<{ followers?: number; posts?: number; insights?: Insights; insightsError?: string }> {
+  const profile = await request<{ followers_count?: number; media_count?: number }>('GET', c.login === 'unified' ? `/${c.igId}` : '/me', c, {
+    query: { fields: 'followers_count,media_count' },
+  });
+  const out: { followers?: number; posts?: number; insights?: Insights; insightsError?: string } = {
+    followers: profile.followers_count,
+    posts: profile.media_count,
+  };
+  try {
+    const until = Math.floor(Date.now() / 1000);
+    const r = await request<{ data?: InsightRow[] }>('GET', `${owner(c)}/insights`, c, {
+      query: { metric: 'reach,views,accounts_engaged,total_interactions', period: 'day', metric_type: 'total_value', since: String(until - 28 * 86400), until: String(until) },
+    });
+    out.insights = readInsights(r.data);
+  } catch (e) {
+    out.insightsError = (e as Error).message;
+  }
+  return out;
+}
+
 export const subscribeWebhooks = (c: Conn) =>
   request('POST', `${owner(c)}/subscribed_apps`, c, { query: { subscribed_fields: 'comments,messages,messaging_postbacks' } });
 
@@ -239,6 +284,12 @@ function dryResponse(method: string, path: string, query: Query, body: unknown, 
       ],
     };
   }
+  if (path.endsWith('/insights')) {
+    const names = (query.metric || '').split(',');
+    const fake: Record<string, number> = { views: 1840, reach: 1320, saved: 64, shares: 21, total_interactions: 302, ig_reels_avg_watch_time: 7400, accounts_engaged: 410 };
+    return { data: names.map((name) => ({ name, total_value: { value: fake[name] ?? 0 } })) };
+  }
+  if (query.fields === 'followers_count,media_count') return { followers_count: 2480, media_count: 37 };
   if (path.endsWith('/subscribed_apps')) return method === 'GET' ? { data: [{ subscribed_fields: ['comments', 'messages', 'messaging_postbacks'] }] } : { success: true };
   if (path.endsWith('/conversations') || path === '/me/permissions') return { data: [] };
   if (path.endsWith('/messages')) return { recipient_id: b?.recipient?.id || 'igsid_dry', message_id: 'm_dry' };
