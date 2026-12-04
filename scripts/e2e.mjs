@@ -302,6 +302,32 @@ try {
     assert.ok(s.data.topics.some((t) => t.kind === 'collab'));
   });
 
+  await check('lead capture: asks for an email, re-asks on junk, saves it, then sends the link', async () => {
+    const r = await api('/automations', {
+      name: 'Ebook',
+      trigger: { type: 'comment', posts: 'all', match: 'keywords', keywords: ['ebook'] },
+      leadCapture: { enabled: true, text: 'Email please {username}' },
+      final: { text: 'Your ebook', button: 'Download', url: 'https://mysite.com/ebook' },
+    });
+    assert.equal(r.status, 200, JSON.stringify(r.data));
+    n = calls().length;
+    await webhook(comment('c40', 'ebook pls', { id: 'u_lead', username: 'reader' }, 'media_2'));
+    assert.match(since(n), /"comment_id":"c40".*Email please @reader/);
+    n = calls().length;
+    await webhook({ object: 'instagram', entry: [{ id: '1', messaging: [{ sender: { id: 'u_lead' }, message: { mid: 'ml1', text: 'here you go' } }] }] });
+    assert.match(since(n), /doesn’t look like an email/);
+    n = calls().length;
+    await webhook({ object: 'instagram', entry: [{ id: '1', messaging: [{ sender: { id: 'u_lead' }, message: { mid: 'ml2', text: 'sure: Reader@Example.com' } }] }] });
+    assert.match(since(n), /Your ebook.*Download.*\?m=media_2/);
+    const leads = (await api('/leads')).data;
+    assert.equal(leads[0].email, 'reader@example.com');
+    assert.equal(leads[0].mediaId, 'media_2');
+    const csv = await fetch(BASE + '/api/leads/export', { headers: { cookie } });
+    assert.match(await csv.text(), /"reader@example.com","reader","Ebook","media_2"/);
+    assert.equal((await api(`/leads/${leads[0].id}`, undefined, 'DELETE')).status, 200);
+    assert.equal((await api('/leads')).data.length, 0);
+  });
+
   await check('reply to a comment from the dashboard', async () => {
     n = calls().length;
     const r = await api('/comments/media_1_c2/reply', { text: '@dev_raj Steps are in the pinned comment', mediaId: 'media_1', username: 'dev_raj' });

@@ -24,6 +24,8 @@ export const automationInput = z.object({
     .default({ enabled: false, texts: [] }),
   opening: z.object({ enabled: z.boolean().default(false), text: text640, button }).default({ enabled: false, text: '', button: '' }),
   followGate: z.object({ enabled: z.boolean().default(false), text: text640, button }).default({ enabled: false, text: '', button: '' }),
+  // Ask for an email address in the DM before sending the link. Saved under Leads.
+  leadCapture: z.object({ enabled: z.boolean().default(false), text: text640 }).default({ enabled: false, text: '' }),
   final: z.object({
     text: text640,
     button,

@@ -7,9 +7,10 @@ import Editor, { type Draft, blankDraft } from './Editor';
 import SetupGuide, { setupProgress } from './SetupGuide';
 import Activity from './Activity';
 import Posts from './Posts';
+import Leads from './Leads';
 import AccountSettings from './AccountSettings';
 
-type Tab = 'automations' | 'posts' | 'activity' | 'setup';
+type Tab = 'automations' | 'posts' | 'leads' | 'activity' | 'setup';
 
 export default function App({ initialStatus, initialAutomations }: { initialStatus: Status; initialAutomations: Automation[] }) {
   const [status, setStatus] = useState(initialStatus);
@@ -45,6 +46,7 @@ export default function App({ initialStatus, initialAutomations }: { initialStat
         <nav>
           <button className={`tab ${tab === 'automations' ? 'active' : ''}`} onClick={() => go('automations')}>Automations</button>
           <button className={`tab ${tab === 'posts' ? 'active' : ''}`} onClick={() => go('posts')}>Posts</button>
+          <button className={`tab ${tab === 'leads' ? 'active' : ''}`} onClick={() => go('leads')}>Leads</button>
           <button className={`tab ${tab === 'activity' ? 'active' : ''}`} onClick={() => go('activity')}>Activity</button>
           <button className={`tab ${tab === 'setup' ? 'active' : ''}`} onClick={() => go('setup')}>
             Setup{progress.done < progress.total && <span className="badge">{progress.done}/{progress.total}</span>}
@@ -99,6 +101,7 @@ export default function App({ initialStatus, initialAutomations }: { initialStat
             }}
           />
         )}
+        {tab === 'leads' && <Leads />}
         {tab === 'activity' && <Activity />}
         {tab === 'setup' && (
           <>

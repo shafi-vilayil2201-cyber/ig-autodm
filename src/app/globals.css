@@ -220,3 +220,6 @@ table.log { width: 100%; border-collapse: collapse; font-size: 14px; }
 .asks ol { margin: 12px 0 0; padding-left: 20px; display: grid; gap: 8px; }
 .asks .pc-cat { margin: 0 6px 0 0; }
 @media (max-width: 700px) { .overview { grid-template-columns: repeat(2, 1fr); } }
+.btn-link { display: inline-block; border: 1px solid var(--line); background: #fff; padding: 9px 16px; border-radius: 10px; color: var(--ink); text-decoration: none; font-weight: 500; }
+.btn-link:hover { border-color: #cfc8da; }
+nav { overflow-x: auto; }

@@ -1,4 +1,4 @@
-import { pgTable, text, boolean, integer, jsonb, timestamp, serial, primaryKey, index } from 'drizzle-orm/pg-core';
+import { pgTable, text, boolean, integer, jsonb, timestamp, serial, primaryKey, index, uniqueIndex } from 'drizzle-orm/pg-core';
 import type { AutomationConfig } from '../automations';
 
 const ts = (name: string) => timestamp(name, { withTimezone: true }).defaultNow().notNull();
@@ -80,6 +80,22 @@ export const postSummaries = pgTable('post_summaries', {
   createdAt: ts('created_at'),
 });
 
+/** Email addresses people sent in DMs to get a link (lead capture). One per person per automation. */
+export const leads = pgTable(
+  'leads',
+  {
+    id: serial('id').primaryKey(),
+    automationId: text('automation_id').notNull(),
+    automation: text('automation').notNull(),
+    userId: text('user_id').notNull(),
+    username: text('username'),
+    email: text('email').notNull(),
+    mediaId: text('media_id'),
+    createdAt: ts('created_at'),
+  },
+  (t) => [uniqueIndex('leads_person_idx').on(t.automationId, t.userId)]
+);
+
 export const rateLimits = pgTable('rate_limits', {
   key: text('key').primaryKey(),
   count: integer('count').notNull(),
@@ -152,6 +168,17 @@ CREATE TABLE IF NOT EXISTS post_summaries (
   comment_count integer NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+CREATE TABLE IF NOT EXISTS leads (
+  id serial PRIMARY KEY,
+  automation_id text NOT NULL,
+  automation text NOT NULL,
+  user_id text NOT NULL,
+  username text,
+  email text NOT NULL,
+  media_id text,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS leads_person_idx ON leads (automation_id, user_id);
 CREATE TABLE IF NOT EXISTS rate_limits (
   key text PRIMARY KEY,
   count integer NOT NULL,

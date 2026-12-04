@@ -67,13 +67,49 @@ async function alreadyDelivered(autoId: string, userId: string) {
   return rows.length > 0;
 }
 
-async function setPending(userId: string, automationId: string, stage: 'opening' | 'follow', mediaId?: string) {
+async function setPending(userId: string, automationId: string, stage: 'opening' | 'follow' | 'email', mediaId?: string) {
   const db = await getDb();
   const m = mediaId ?? null;
   await db
     .insert(schema.pending)
     .values({ userId, automationId, stage, mediaId: m })
     .onConflictDoUpdate({ target: schema.pending.userId, set: { automationId, stage, mediaId: m, createdAt: new Date() } });
+}
+
+// ---- Lead capture ----------------------------------------------------------------------------
+
+const EMAIL = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i;
+export const findEmail = (text: string | undefined) => {
+  const m = (text ?? '').match(EMAIL)?.[0]?.toLowerCase();
+  return m && m.length <= 254 ? m : null;
+};
+
+async function hasLead(autoId: string, userId: string) {
+  const db = await getDb();
+  const rows = await db.select({ id: schema.leads.id }).from(schema.leads)
+    .where(and(eq(schema.leads.automationId, autoId), eq(schema.leads.userId, userId))).limit(1);
+  return rows.length > 0;
+}
+
+async function saveLead(a: Automation, p: Person, email: string) {
+  const db = await getDb();
+  await db
+    .insert(schema.leads)
+    .values({ automationId: a.id, automation: a.name, userId: p.id, username: p.username ?? null, email, mediaId: p.mediaId ?? null })
+    .onConflictDoUpdate({ target: [schema.leads.automationId, schema.leads.userId], set: { email, createdAt: new Date() } });
+  await log('lead', { automation: a.name, username: p.username || p.id, mediaId: p.mediaId, detail: email });
+}
+
+const emailAskText = (a: Automation, p: Person) =>
+  fill(a.leadCapture?.text || 'Almost there {username}! Reply with your email address and I’ll send the link right away 📩', p);
+
+/** True when the link has to wait for an email address first. */
+const needsEmail = async (a: Automation, p: Person) => !!a.leadCapture?.enabled && !(await hasLead(a.id, p.id));
+
+async function askForEmail(a: Automation, p: Person, send: (m: ig.Message) => Promise<unknown>) {
+  await send({ text: emailAskText(a, p) });
+  await setPending(p.id, a.id, 'email', p.mediaId);
+  await log('email_ask', { automation: a.name, username: p.username || p.id, mediaId: p.mediaId });
 }
 
 async function getPending(userId: string) {
@@ -176,6 +212,7 @@ async function deliver(ctx: Ctx, a: Automation, p: Person) {
       return;
     }
   }
+  if (await needsEmail(a, p)) return askForEmail(a, p, (msg) => ig.sendMessage(ctx.conn, p.id, msg));
   const m = finalMessage(ctx, a, p);
   await sendRich((msg) => ig.sendMessage(ctx.conn, p.id, msg), m.rich, m.plain);
   await markDelivered(a, p);
@@ -231,6 +268,8 @@ async function handleComment(ctx: Ctx, v: CommentValue) {
       await sendRich(send, m.rich, m.plain);
       await setPending(p.id, a.id, 'opening', p.mediaId);
       await log('opening_sent', { automation: a.name, username: p.username, mediaId: p.mediaId });
+    } else if (await needsEmail(a, p)) {
+      await askForEmail(a, p, send);
     } else {
       const m = finalMessage(ctx, a, p);
       await sendRich(send, m.rich, m.plain);
@@ -269,6 +308,15 @@ async function handleMessaging(ctx: Ctx, ev: MessagingEvent) {
 
     // 2) They typed a reply instead of tapping the button → continue their flow.
     const pendingAuto = pend && ctx.automations.find((x) => x.id === pend.automationId && x.enabled);
+    if (pendingAuto && pend.stage === 'email') {
+      const email = findEmail(ev.message.text);
+      if (!email) {
+        await ig.sendMessage(ctx.conn, senderId, { text: 'Hmm, that doesn’t look like an email address. Reply with just your email (like name@example.com) and I’ll send the link 🙂' });
+        return;
+      }
+      await saveLead(pendingAuto, p, email);
+      return await deliver(ctx, pendingAuto, p);
+    }
     if (pendingAuto) return await deliver(ctx, pendingAuto, p);
 
     // 3) DM-keyword and story-reply automations.

@@ -13,6 +13,7 @@ export const blankDraft = (): Draft => ({
   publicReply: { enabled: true, texts: ['Sent you a DM {username} 📩', 'Check your DMs! 🙌', 'Just sent it over 🔥'] },
   opening: { enabled: true, text: '', button: '' },
   followGate: { enabled: false, text: '', button: '' },
+  leadCapture: { enabled: false, text: '' },
   final: { text: '', button: '', url: '' },
   oncePerUser: true,
 });
@@ -39,7 +40,11 @@ function Toggle({ checked, onChange, label, disabled }: { checked: boolean; onCh
 }
 
 export default function Editor({ draft, accountName, onClose }: { draft: Draft; accountName?: string; onClose: () => void }) {
-  const [a, setA] = useState<Draft>(() => structuredClone(draft));
+  // Automations saved before lead capture existed don't have the field yet.
+  const [a, setA] = useState<Draft>(() => {
+    const d = structuredClone(draft);
+    return { ...d, leadCapture: d.leadCapture ?? { enabled: false, text: '' } };
+  });
   const [keywords, setKeywords] = useState(draft.trigger.keywords.join(', '));
   const [replies, setReplies] = useState(draft.publicReply.texts.join('\n'));
   const [error, setError] = useState('');
@@ -186,7 +191,21 @@ export default function Editor({ draft, accountName, onClose }: { draft: Draft; 
           </section>
 
           <section className="step">
-            <div className="step-head"><span className="num">{a.trigger.type === 'comment' ? 5 : 4}</span> Send the link</div>
+            <div className="step-head">
+              <span className="num">{a.trigger.type === 'comment' ? 5 : 4}</span> Ask for their email first
+              <Toggle checked={a.leadCapture.enabled} label="Lead capture" onChange={(v) => up((d) => { d.leadCapture.enabled = v; })} />
+            </div>
+            {a.leadCapture.enabled && (
+              <>
+                <textarea rows={2} maxLength={640} value={a.leadCapture.text} onChange={(e) => up((d) => { d.leadCapture.text = e.target.value; })}
+                  placeholder="Almost there {username}! Reply with your email address and I'll send the link right away 📩" aria-label="Email request message" />
+                <p className="hint">They get the link as soon as they reply with an email address. Emails are saved under <b>Leads</b>, ready to export as CSV.</p>
+              </>
+            )}
+          </section>
+
+          <section className="step">
+            <div className="step-head"><span className="num">{a.trigger.type === 'comment' ? 6 : 5}</span> Send the link</div>
             <textarea rows={3} maxLength={640} value={a.final.text} onChange={(e) => up((d) => { d.final.text = e.target.value; })} placeholder="Here you go {username} 👇 Enjoy!" aria-label="Link message" />
             <div className="row">
               <input className="w40" maxLength={20} value={a.final.button} onChange={(e) => up((d) => { d.final.button = e.target.value; })} placeholder="Button: Get the guide" aria-label="Link button label" />
@@ -254,6 +273,12 @@ function Preview({ a, me }: { a: Draft; me: string }) {
             <span className="btn">Visit profile</span>
             <span className="btn">{a.followGate.button || 'I’m following ✅'}</span>
           </div>
+        </>
+      )}
+      {a.leadCapture?.enabled && (
+        <>
+          <div className="bubble">{fill(a.leadCapture.text || 'Almost there {username}! Reply with your email address and I’ll send the link right away 📩')}</div>
+          <div className="bubble me">sarah@example.com</div>
         </>
       )}
       <div className="bubble">{fill(a.final.text || 'Here’s your link 👇')}<span className="btn">{a.final.button || 'Open link'}</span></div>

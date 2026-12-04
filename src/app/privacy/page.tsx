@@ -22,6 +22,10 @@ export default async function Privacy() {
           into categories (for example questions or feedback) on our behalf. Anthropic doesn’t use this data to train its models.
         </p>
       )}
+      <p>
+        If you send your email address in a DM to get a link, we store it together with your username, so {name} can send you
+        what you asked for. We don’t sell it or share it with anyone.
+      </p>
       <p>To have your data deleted, send a direct message to {name} saying “delete my data”.</p>
     </main>
   );
