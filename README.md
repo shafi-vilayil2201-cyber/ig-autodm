@@ -175,6 +175,20 @@ More in [docs/troubleshooting.md](docs/troubleshooting.md).
 
 Everything else (password, Meta app secret, Instagram token, Anthropic key) is set in the dashboard and stored encrypted.
 
+☕ Support the Project
+
+If Rizzbox saves you time or helps your business, consider supporting its development.
+
+Your support helps us maintain the project, build new features and keep it open source.
+
+<a href="https://buymeacoffee.com/shafivilayl1" target="_blank">
+  <img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" width="200">
+</a>
+
+Every contribution is appreciated!
+
+Want to contribute code instead? PRs are always welcome!
+
 ## Roadmap & contributing
 
 See [ROADMAP.md](ROADMAP.md) for what’s next, and [CONTRIBUTING.md](CONTRIBUTING.md) to hack on it. Issues and pull requests are welcome.
