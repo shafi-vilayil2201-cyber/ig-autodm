@@ -12,15 +12,29 @@ import Inbox from './Inbox';
 import Scheduler from './Scheduler';
 import Welcome from './Welcome';
 import AccountSettings from './AccountSettings';
+import Home from './Home';
+import { LogoMark } from './Logo';
+import { Activity as ActivityIcon, Bell, CalendarClock, House, Images, LogOut, MessageCircle, Plus, Settings, Users, Zap } from 'lucide-react';
 
-type Tab = 'automations' | 'posts' | 'inbox' | 'scheduler' | 'leads' | 'activity' | 'setup';
+type Tab = 'home' | 'automations' | 'posts' | 'inbox' | 'scheduler' | 'leads' | 'activity' | 'setup';
+
+const NAV: { id: Tab; label: string; Icon: typeof House }[] = [
+  { id: 'home', label: 'Home', Icon: House },
+  { id: 'automations', label: 'Automations', Icon: Zap },
+  { id: 'posts', label: 'Posts', Icon: Images },
+  { id: 'inbox', label: 'Inbox', Icon: MessageCircle },
+  { id: 'scheduler', label: 'Scheduler', Icon: CalendarClock },
+  { id: 'leads', label: 'Leads', Icon: Users },
+  { id: 'activity', label: 'Activity', Icon: ActivityIcon },
+];
+const TOP: Tab[] = ['home', 'automations', 'posts', 'inbox'];
 
 export default function App({ initialStatus, initialAutomations }: { initialStatus: Status; initialAutomations: Automation[] }) {
   const [status, setStatus] = useState(initialStatus);
   const [automations, setAutomations] = useState(initialAutomations);
   const [editing, setEditing] = useState<Draft | null>(null);
   const progress = setupProgress(status);
-  const [tab, setTab] = useState<Tab>(progress.done < progress.total - 1 ? 'setup' : 'automations');
+  const [tab, setTab] = useState<Tab>(progress.done < progress.total - 1 ? 'setup' : 'home');
 
   // Braces matter: newer browsers return a Promise from scrollTo, and React would call it as a cleanup.
   useEffect(() => {
@@ -34,92 +48,114 @@ export default function App({ initialStatus, initialAutomations }: { initialStat
     setEditing(null);
     setTab(t);
     if (t === 'setup') refreshStatus();
-    if (t === 'automations') refreshAutomations();
+    if (t === 'automations' || t === 'home') refreshAutomations();
   };
+  const newAutomation = () => { setTab('automations'); setEditing(blankDraft()); };
 
   async function logout() {
     await api('/auth/logout', { body: {} });
     window.location.href = '/login';
   }
 
+  const setupLeft = progress.done < progress.total;
+  const me = status.account;
+
   return (
-    <>
-      <header className="top">
-        <div className="brand"><span className="logo">✦</span> Rizzbox</div>
-        <nav>
-          <button className={`tab ${tab === 'automations' ? 'active' : ''}`} onClick={() => go('automations')}>Automations</button>
-          <button className={`tab ${tab === 'posts' ? 'active' : ''}`} onClick={() => go('posts')}>Posts</button>
-          <button className={`tab ${tab === 'inbox' ? 'active' : ''}`} onClick={() => go('inbox')}>Inbox</button>
-          <button className={`tab ${tab === 'scheduler' ? 'active' : ''}`} onClick={() => go('scheduler')}>Scheduler</button>
-          <button className={`tab ${tab === 'leads' ? 'active' : ''}`} onClick={() => go('leads')}>Leads</button>
-          <button className={`tab ${tab === 'activity' ? 'active' : ''}`} onClick={() => go('activity')}>Activity</button>
-          <button className={`tab ${tab === 'setup' ? 'active' : ''}`} onClick={() => go('setup')}>
-            Setup{progress.done < progress.total && <span className="badge">{progress.done}/{progress.total}</span>}
-          </button>
+    <div className="shell">
+      <aside className="rail" aria-label="Sections">
+        <button className="rail-logo" onClick={() => go('home')} aria-label="Rizzbox home"><LogoMark size={44} /></button>
+        <nav className="rail-nav">
+          {NAV.map(({ id, label, Icon }) => (
+            <button key={id} className={`rail-btn ${tab === id ? 'on' : ''}`} onClick={() => go(id)} aria-label={label} data-tip={label} aria-current={tab === id ? 'page' : undefined}>
+              <Icon size={20} strokeWidth={1.8} />
+            </button>
+          ))}
         </nav>
-        <div className="account">
-          {status.account ? (
-            <>
-              {status.account.picture && <img src={status.account.picture} alt="" />}
-              <b>@{status.account.username}</b>
-              <span className={`pill ${status.dryRun ? 'dim' : 'ok'}`}>{status.dryRun ? 'test mode' : 'connected'}</span>
-            </>
-          ) : (
-            <span className="pill bad">not connected</span>
+        <button className={`rail-btn ${tab === 'setup' ? 'on' : ''}`} onClick={() => go('setup')} aria-label="Setup" data-tip="Setup">
+          <Settings size={20} strokeWidth={1.8} />
+          {setupLeft && <span className="rail-badge">{progress.done}/{progress.total}</span>}
+        </button>
+      </aside>
+
+      <div className="stage">
+        <header className="topbar">
+          <nav className="pills" aria-label="Main">
+            {NAV.filter((n) => TOP.includes(n.id)).map(({ id, label, Icon }) => (
+              <button key={id} className={`pill-btn ${tab === id ? 'on' : ''}`} onClick={() => go(id)}>
+                <Icon size={17} strokeWidth={1.8} /> {label}
+              </button>
+            ))}
+          </nav>
+          <div className="top-right">
+            <button className="pill-btn" onClick={newAutomation}><Plus size={17} /> New automation</button>
+            <div className="me" title={me ? `@${me.username}` : 'Not connected'}>
+              {me?.picture ? <img src={me.picture} alt="" /> : <span className="me-fallback">{(me?.username || '?').slice(0, 1).toUpperCase()}</span>}
+              <i className={`me-dot ${!me ? 'bad' : status.dryRun ? 'dim' : 'ok'}`} />
+            </div>
+            <button className="icon-btn" onClick={() => go('activity')} aria-label="Activity"><Bell size={18} strokeWidth={1.8} /></button>
+            <button className="icon-btn" onClick={logout} aria-label="Log out" title="Log out"><LogOut size={18} strokeWidth={1.8} /></button>
+          </div>
+        </header>
+
+        {!me && tab !== 'setup' && (
+          <div className="banner">
+            Your Instagram account isn’t connected yet.
+            <button onClick={() => go('setup')}>Finish setup</button>
+          </div>
+        )}
+
+        <main>
+          {tab === 'home' && (
+            <Home
+              status={status}
+              automations={automations}
+              go={(t) => go(t as Tab)}
+              onNewAutomation={newAutomation}
+              onOpenAutomation={(a) => { setTab('automations'); setEditing(a); }}
+            />
           )}
-          <button className="link" onClick={logout}>Log out</button>
-        </div>
-      </header>
-
-      {!status.account && tab !== 'setup' && (
-        <div className="banner">
-          Your Instagram account isn’t connected yet.
-          <button onClick={() => go('setup')}>Finish setup</button>
-        </div>
-      )}
-
-      <main>
-        {tab === 'automations' && !editing && (
-          <AutomationList
-            automations={automations}
-            onOpen={(a) => setEditing(a)}
-            onNew={() => setEditing(blankDraft())}
-            onToggled={refreshAutomations}
-          />
-        )}
-        {tab === 'automations' && !editing && <Welcome />}
-        {tab === 'automations' && editing && (
-          <Editor
-            draft={editing}
-            accountName={status.account?.username}
-            onClose={async () => {
-              setEditing(null);
-              await Promise.all([refreshAutomations(), refreshStatus()]);
-            }}
-          />
-        )}
-        {tab === 'posts' && (
-          <Posts
-            aiEnabled={!!status.ai}
-            onSetupAi={() => {
-              go('setup');
-              setTimeout(() => document.getElementById('ai-sorting')?.scrollIntoView({ behavior: 'smooth' }), 100);
-            }}
-          />
-        )}
-        {tab === 'inbox' && <Inbox />}
-        {tab === 'scheduler' && <Scheduler />}
-        {tab === 'leads' && <Leads />}
-        {tab === 'activity' && <Activity />}
-        {tab === 'setup' && (
-          <>
-            <SetupGuide status={status} refresh={refreshStatus} onCreateAutomation={() => { setTab('automations'); setEditing(blankDraft()); }} />
-            <AccountSettings status={status} refresh={refreshStatus} />
-          </>
-        )}
-      </main>
+          {tab === 'automations' && !editing && (
+            <AutomationList
+              automations={automations}
+              onOpen={(a) => setEditing(a)}
+              onNew={newAutomation}
+              onToggled={refreshAutomations}
+            />
+          )}
+          {tab === 'automations' && !editing && <Welcome />}
+          {tab === 'automations' && editing && (
+            <Editor
+              draft={editing}
+              accountName={status.account?.username}
+              onClose={async () => {
+                setEditing(null);
+                await Promise.all([refreshAutomations(), refreshStatus()]);
+              }}
+            />
+          )}
+          {tab === 'posts' && (
+            <Posts
+              aiEnabled={!!status.ai}
+              onSetupAi={() => {
+                go('setup');
+                setTimeout(() => document.getElementById('ai-sorting')?.scrollIntoView({ behavior: 'smooth' }), 100);
+              }}
+            />
+          )}
+          {tab === 'inbox' && <Inbox />}
+          {tab === 'scheduler' && <Scheduler />}
+          {tab === 'leads' && <Leads />}
+          {tab === 'activity' && <Activity />}
+          {tab === 'setup' && (
+            <>
+              <SetupGuide status={status} refresh={refreshStatus} onCreateAutomation={newAutomation} />
+              <AccountSettings status={status} refresh={refreshStatus} />
+            </>
+          )}
+        </main>
+      </div>
       <div id="toast" role="status" aria-live="polite" />
-    </>
+    </div>
   );
 }
 
@@ -163,7 +199,7 @@ function AutomationList({ automations, onOpen, onNew, onToggled }: {
           <h1>Automations</h1>
           <p className="muted">When someone comments, they get a DM with your link.</p>
         </div>
-        <button className="primary" onClick={onNew}>+ New automation</button>
+        <button className="primary" onClick={onNew}><Plus size={17} /> New automation</button>
       </div>
 
       <div className="cards">
@@ -174,8 +210,8 @@ function AutomationList({ automations, onOpen, onNew, onToggled }: {
             <button className="primary" onClick={onNew}>+ New automation</button>
           </div>
         )}
-        {automations.map((a) => (
-          <div key={a.id} className="auto" role="button" tabIndex={0} onClick={() => onOpen(a)} onKeyDown={(e) => e.key === 'Enter' && onOpen(a)}>
+        {automations.map((a, i) => (
+          <div key={a.id} className={`auto tint-${i % 4}`} role="button" tabIndex={0} onClick={() => onOpen(a)} onKeyDown={(e) => e.key === 'Enter' && onOpen(a)}>
             <div className="row-between">
               <div className="name">{a.name}</div>
               <label className="switch" onClick={(e) => e.stopPropagation()}>

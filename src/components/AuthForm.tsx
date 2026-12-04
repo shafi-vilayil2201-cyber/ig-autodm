@@ -1,4 +1,5 @@
 'use client';
+import { Wordmark } from './Logo';
 import { useState } from 'react';
 import { api } from './api';
 
@@ -26,7 +27,7 @@ export default function AuthForm({ mode }: { mode: 'setup' | 'login' }) {
   return (
     <div className="auth">
       <div className="card">
-        <div className="brand"><span className="logo">✦</span> Rizzbox</div>
+        <div className="brand"><Wordmark /></div>
         {mode === 'setup' ? (
           <>
             <h2>Welcome! Let’s secure your Rizzbox</h2>
