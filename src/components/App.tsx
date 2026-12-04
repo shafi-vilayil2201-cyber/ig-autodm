@@ -88,9 +88,9 @@ export default function App({ initialStatus, initialAutomations }: { initialStat
           </nav>
           <div className="top-right">
             <button className="pill-btn" onClick={newAutomation}><Plus size={17} /> New automation</button>
-            <div className="me" title={me ? `@${me.username}` : 'Not connected'}>
+            <div className="me-av" title={me ? `@${me.username}` : 'Not connected'}>
               {me?.picture ? <img src={me.picture} alt="" /> : <span className="me-fallback">{(me?.username || '?').slice(0, 1).toUpperCase()}</span>}
-              <i className={`me-dot ${!me ? 'bad' : status.dryRun ? 'dim' : 'ok'}`} />
+              <i className={`me-dot ${!me ? 'bad' : status.dryRun && !status.demo ? 'dim' : 'ok'}`} />
             </div>
             <button className="icon-btn" onClick={() => go('activity')} aria-label="Activity"><Bell size={18} strokeWidth={1.8} /></button>
             <button className="icon-btn" onClick={logout} aria-label="Log out" title="Log out"><LogOut size={18} strokeWidth={1.8} /></button>

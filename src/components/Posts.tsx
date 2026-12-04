@@ -4,6 +4,7 @@ import type { Insights, Media } from '@/lib/instagram';
 import type { Category, PostSummary, SortedComment } from '@/lib/comments';
 import type { PostStats } from '@/lib/postStats';
 import { api, toast } from './api';
+import { Avatar } from './Avatar';
 
 type Post = Media & { stats: PostStats };
 interface CommentsResponse {
@@ -265,7 +266,7 @@ function CommentRow({ c, mediaId }: { c: SortedComment; mediaId: string }) {
 
   return (
     <div className="pc">
-      <div className="pc-avatar" aria-hidden>{(c.username || '?').slice(0, 1).toUpperCase()}</div>
+      <Avatar name={c.username || '?'} size={38} />
       <div className="pc-body">
         <div className="pc-top">
           <b>{c.username ? '@' + c.username : 'someone'}</b>

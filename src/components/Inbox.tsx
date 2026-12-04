@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, toast } from './api';
+import { Avatar } from './Avatar';
 
 interface Thread { id: string; updated: string; user: { id: string; username?: string } | null; last: { text: string; fromMe: boolean; at: string } | null }
 interface Msg { id: string; text: string; at: string; fromMe: boolean }
@@ -38,7 +39,7 @@ export default function Inbox() {
           {threads?.length === 0 && !error && <p className="muted">No conversations yet.</p>}
           {threads?.map((t) => (
             <button key={t.id} className={`thread ${openId === t.id ? 'on' : ''}`} onClick={() => setOpenId(t.id)}>
-              <div className="pc-avatar">{(t.user?.username || '?').slice(0, 1).toUpperCase()}</div>
+              <Avatar name={t.user?.username || '?'} size={40} />
               <div className="thread-body">
                 <div className="row-between"><b>{t.user?.username ? '@' + t.user.username : 'Instagram user'}</b><span className="hint">{time(t.updated)}</span></div>
                 <div className="thread-last">{t.last ? (t.last.fromMe ? 'You: ' : '') + (t.last.text || '📎 attachment') : ''}</div>

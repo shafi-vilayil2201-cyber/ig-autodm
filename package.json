@@ -22,7 +22,8 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "node scripts/e2e.mjs"
+    "test": "node scripts/e2e.mjs",
+    "demo": "node scripts/demo.mjs"
   },
   "engines": {
     "node": ">=20.9"

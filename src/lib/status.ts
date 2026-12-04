@@ -9,6 +9,7 @@ export interface Status {
   privacyUrl: string;
   verifyToken: string;
   dryRun: boolean;
+  demo: boolean;
   steps: {
     appSecret: boolean;
     webhookVerified: boolean;
@@ -37,6 +38,7 @@ export async function getStatus(headers: Headers): Promise<Status> {
     privacyUrl: `${base}/privacy`,
     verifyToken: webhook.verifyToken,
     dryRun: isDryRun(),
+    demo: isDryRun() && process.env.DRY_RUN_DEMO === '1',
     steps: {
       appSecret: !!meta,
       webhookVerified: !!webhook.verifiedAt,

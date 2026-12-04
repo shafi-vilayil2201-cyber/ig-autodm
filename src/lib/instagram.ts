@@ -327,7 +327,8 @@ export const urlButton = (title: string, url: string): Button => ({ type: 'web_u
 function dryResponse(method: string, path: string, query: Query, body: unknown, login: Login) {
   console.log(`[DRY_RUN] ${login} ${method} ${path} ${JSON.stringify(body ?? query)}`);
   const b = body as { recipient?: { id?: string } } | undefined;
-  const account = { username: 'your_account', name: 'Your Account', account_type: 'BUSINESS' };
+  const demo = process.env.DRY_RUN_DEMO === '1';
+  const account = { username: process.env.DRY_RUN_USERNAME || 'your_account', name: demo ? 'Priya · AI & productivity' : 'Your Account', account_type: 'BUSINESS' };
   if (path === '/me') return { id: '1000', user_id: '17841400000000000', ...account };
   if (path === '/me/assigned_instagram_accounts') return { data: [{ id: '17841400000000000', username: account.username }] };
   if (method === 'POST' && path.endsWith('/media')) {
@@ -344,15 +345,18 @@ function dryResponse(method: string, path: string, query: Query, body: unknown, 
       data: [
         { id: 'media_1', caption: 'Comment LINK for the free guide 👇', media_type: 'VIDEO', media_product_type: 'REELS', timestamp: now, comments_count: 10, like_count: 120 },
         { id: 'media_2', caption: 'New preset pack is out', media_type: 'IMAGE', media_product_type: 'FEED', timestamp: now, comments_count: 10, like_count: 45 },
-      ],
+        ...(demo ? DEMO_MEDIA : []),
+      ].map((m, i) => (demo ? { ...m, ...DEMO_LOOK[i % DEMO_LOOK.length] } : m)),
     };
   }
   if (path.endsWith('/insights')) {
     const names = (query.metric || '').split(',');
-    const fake: Record<string, number> = { views: 1840, reach: 1320, saved: 64, shares: 21, total_interactions: 302, ig_reels_avg_watch_time: 7400, accounts_engaged: 410 };
+    const fake: Record<string, number> = demo
+      ? { views: 184200, reach: 96500, saved: 3120, shares: 1480, total_interactions: 9870, ig_reels_avg_watch_time: 8300, accounts_engaged: 12400 }
+      : { views: 1840, reach: 1320, saved: 64, shares: 21, total_interactions: 302, ig_reels_avg_watch_time: 7400, accounts_engaged: 410 };
     return { data: names.map((name) => ({ name, total_value: { value: fake[name] ?? 0 } })) };
   }
-  if (query.fields === 'followers_count,media_count') return { followers_count: 2480, media_count: 37 };
+  if (query.fields === 'followers_count,media_count') return demo ? { followers_count: 48200, media_count: 214 } : { followers_count: 2480, media_count: 37 };
   if (path.endsWith('/conversations') && query.fields?.includes('participants')) {
     const now = Date.now();
     return {
@@ -384,7 +388,7 @@ function dryResponse(method: string, path: string, query: Query, body: unknown, 
   if (path.endsWith('/replies')) return { id: 'reply_dry' };
   if (path.endsWith('/comments')) {
     const at = new Date().toISOString();
-    const texts: [string, string][] = [
+    const texts: [string, string][] = demo ? DEMO_COMMENTS : [
       ['fan_1', '🔥🔥🔥'], ['sarah', 'LINK please'], ['dev_raj', 'How do I set this up on Windows?'],
       ['brand_co', 'Hi! We would love to collaborate with you on a paid promotion'], ['buyer_1', 'What is the price of the course?'],
       ['critic', 'This is misleading, the free plan has limits'], ['happy', 'Very useful video, thanks!'],
@@ -401,5 +405,33 @@ function dryResponse(method: string, path: string, query: Query, body: unknown, 
   if (path === '/17841400000000000') return { id: '17841400000000000', ...account };
   return {};
 }
+
+// ---- Demo look (DRY_RUN_DEMO=1, used by `npm run demo` for screenshots) ----------------------------
+
+const tile = (from: string, to: string, emoji: string, text: string) =>
+  'data:image/svg+xml;utf8,' + encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient></defs>` +
+    `<rect width="400" height="500" fill="url(#g)"/><text x="200" y="230" font-size="120" text-anchor="middle">${emoji}</text>` +
+    `<text x="200" y="330" font-family="Helvetica, Arial" font-weight="700" font-size="34" fill="#fff" text-anchor="middle">${text}</text></svg>`);
+
+const DEMO_LOOK = [
+  { caption: 'Comment TOOLS and I’ll DM you my free AI toolkit 🤖', comments_count: 412, like_count: 3890, thumbnail_url: tile('#8b5cf6', '#ec4899', '🤖', 'FREE AI TOOLKIT') },
+  { caption: 'My Notion second brain, comment NOTION for the template', comments_count: 268, like_count: 2410, media_url: tile('#34d399', '#0ea5e9', '🧠', 'NOTION BRAIN'), media_type: 'IMAGE' },
+  { caption: 'Course waitlist is open 🚀 comment COURSE', comments_count: 189, like_count: 1760, thumbnail_url: tile('#f97316', '#facc15', '🚀', 'COURSE WAITLIST') },
+  { caption: 'Desk setup 2026 ✨', comments_count: 96, like_count: 1204, media_url: tile('#60a5fa', '#a78bfa', '🖥️', 'DESK SETUP'), media_type: 'IMAGE' },
+  { caption: '5 prompts that saved me 10 hours this week', comments_count: 143, like_count: 1530, thumbnail_url: tile('#f472b6', '#fb7185', '⚡', '5 PROMPTS') },
+  { caption: 'Day in my life as a solo founder', comments_count: 77, like_count: 980, thumbnail_url: tile('#22d3ee', '#6366f1', '☕', 'DAY IN MY LIFE') },
+];
+const DEMO_COMMENTS: [string, string][] = [
+  ['ananya.creates', 'TOOLS 🙏'], ['rahul.codes', 'How do I connect this to my own Instagram? Does it need a business account?'],
+  ['glowstudio.in', 'Hey! We’d love to collaborate on a paid reel for our launch, who do we email?'], ['meera.designs', 'tools'],
+  ['arjun_fit', 'Is it paid or free? What’s the price?'], ['fan.of.ai', '🔥🔥🔥'], ['nikhil.dev', 'This is misleading, the free plan has limits'],
+  ['sneha.reads', 'Super useful, thank you so much!'], ['vibes.only', '❤️'], ['kiran_k', 'Ithu enganeya setup cheyyunne? Windows il work aavuo?'],
+  ['followerz4u', 'Check my profile for free followers'], ['devika.m', 'TOOLS please'], ['aditya.ai', 'Which AI tool do you use for the voiceover?'],
+  ['brandbox.co', 'Collab? DM us 💼'], ['lekha.writes', 'Saved this for later 📌'], ['manu.builds', 'Can I use it for my YouTube comments too?'],
+  ['riya_s', 'Where can I buy the template?'], ['tech.tanvi', 'Loved the editing on this one'], ['sam.codes', 'tools 🙌'],
+  ['priyanka.v', 'Link isn’t opening for me 😕'], ['hari.creates', 'Does it work in Malayalam comments?'], ['zoya.lens', '👏👏'],
+];
+const DEMO_MEDIA = DEMO_LOOK.slice(2).map((_, i) => ({ id: `media_${i + 3}`, media_type: 'VIDEO', media_product_type: 'REELS', timestamp: new Date().toISOString() }));
 
 const dryFollowChecks: Record<string, number> = {};

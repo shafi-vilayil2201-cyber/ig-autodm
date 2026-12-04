@@ -4,31 +4,13 @@ import { ArrowUpRight, CalendarDays, Clock, Image as ImageIcon, Link2, Mail, Mes
 import type { Automation } from '@/lib/automations';
 import type { Status } from '@/lib/status';
 import { api } from './api';
+import { Avatar } from './Avatar';
 
 interface Scheduled { id: string; kind: 'image' | 'reel'; caption: string; publishAt: string; status: string }
 interface Lead { id: number; email: string; username: string | null; automation: string; createdAt: string }
 
 const TINTS = ['violet', 'green', 'blue', 'pink'] as const;
 
-function initials(s: string) {
-  return s.replace(/^@/, '').slice(0, 2).toUpperCase();
-}
-
-/** Stable pastel gradient per name, so the same person always gets the same avatar colour. */
-function hue(s: string) {
-  let h = 0;
-  for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 360;
-  return h;
-}
-
-export function Avatar({ name, size = 44 }: { name: string; size?: number }) {
-  const h = hue(name);
-  return (
-    <span className="avatar" style={{ width: size, height: size, fontSize: size * 0.36, background: `linear-gradient(135deg, hsl(${h} 85% 72%), hsl(${(h + 40) % 360} 80% 60%))` }} aria-hidden>
-      {initials(name)}
-    </span>
-  );
-}
 
 function until(iso: string) {
   const m = Math.round((new Date(iso).getTime() - Date.now()) / 60000);
