@@ -67,13 +67,36 @@ async function alreadyDelivered(autoId: string, userId: string) {
   return rows.length > 0;
 }
 
-async function setPending(userId: string, automationId: string, stage: 'opening' | 'follow' | 'email', mediaId?: string) {
+async function setPending(userId: string, automationId: string, stage: 'opening' | 'follow' | 'email', mediaId?: string, username?: string) {
   const db = await getDb();
   const m = mediaId ?? null;
+  const u = username ?? null;
   await db
     .insert(schema.pending)
-    .values({ userId, automationId, stage, mediaId: m })
-    .onConflictDoUpdate({ target: schema.pending.userId, set: { automationId, stage, mediaId: m, createdAt: new Date() } });
+    .values({ userId, automationId, stage, mediaId: m, username: u })
+    .onConflictDoUpdate({ target: schema.pending.userId, set: { automationId, stage, mediaId: m, username: u, createdAt: new Date() } });
+}
+
+// ---- Welcome message & ice breakers ------------------------------------------------------------
+
+async function sendReply(ctx: Ctx, userId: string, r: { text: string; button?: string; url?: string }, p: Person) {
+  const text = fill(r.text, p);
+  if (r.url && /^https?:\/\//i.test(r.url)) {
+    await sendRich((msg) => ig.sendMessage(ctx.conn, userId, msg), ig.buttonTemplate(text, [ig.urlButton(r.button || 'Open link', r.url)]), `${text}\n\n${r.url}`);
+  } else {
+    await ig.sendMessage(ctx.conn, userId, { text: text.slice(0, 1000) });
+  }
+}
+
+/** First DM from someone that no automation answered: send the welcome message, once per person. */
+async function welcomeOnce(ctx: Ctx, userId: string, p: Person) {
+  const w = await getSetting('welcome');
+  if (!w?.welcome.enabled || !w.welcome.text.trim()) return;
+  const db = await getDb();
+  const first = await db.insert(schema.welcomed).values({ userId }).onConflictDoNothing().returning({ id: schema.welcomed.userId });
+  if (!first.length) return;
+  await sendReply(ctx, userId, w.welcome, p);
+  await log('welcome', { username: userId });
 }
 
 // ---- Lead capture ----------------------------------------------------------------------------
@@ -108,7 +131,7 @@ const needsEmail = async (a: Automation, p: Person) => !!a.leadCapture?.enabled 
 
 async function askForEmail(a: Automation, p: Person, send: (m: ig.Message) => Promise<unknown>) {
   await send({ text: emailAskText(a, p) });
-  await setPending(p.id, a.id, 'email', p.mediaId);
+  await setPending(p.id, a.id, 'email', p.mediaId, p.username);
   await log('email_ask', { automation: a.name, username: p.username || p.id, mediaId: p.mediaId });
 }
 
@@ -206,7 +229,7 @@ async function deliver(ctx: Ctx, a: Automation, p: Person) {
     if (!follows) {
       const m = followMessage(ctx, a, p);
       await sendRich((msg) => ig.sendMessage(ctx.conn, p.id, msg), m.rich, m.plain);
-      await setPending(p.id, a.id, 'follow', p.mediaId);
+      await setPending(p.id, a.id, 'follow', p.mediaId, p.username);
       await bump(a.id, 'followAsks');
       await log('follow_ask', { automation: a.name, username: p.username || p.id, mediaId: p.mediaId });
       return;
@@ -266,7 +289,7 @@ async function handleComment(ctx: Ctx, v: CommentValue) {
     if (a.opening.enabled) {
       const m = openingMessage(a, p);
       await sendRich(send, m.rich, m.plain);
-      await setPending(p.id, a.id, 'opening', p.mediaId);
+      await setPending(p.id, a.id, 'opening', p.mediaId, p.username);
       await log('opening_sent', { automation: a.name, username: p.username, mediaId: p.mediaId });
     } else if (await needsEmail(a, p)) {
       await askForEmail(a, p, send);
@@ -298,7 +321,17 @@ async function handleMessaging(ctx: Ctx, ev: MessagingEvent) {
     // 1) Button taps: "Send me the link" / "I'm following ✅"
     const pend = await getPending(senderId);
     p.mediaId = pend?.mediaId ?? undefined;
+    p.username = pend?.username ?? undefined;
     const payload = ev.postback?.payload || ev.message?.quick_reply?.payload;
+    if (payload && /^IB\|\d$/.test(payload)) {
+      const w = await getSetting('welcome');
+      const ib = w?.iceBreakers[Number(payload.slice(3))];
+      if (ib) {
+        await sendReply(ctx, senderId, ib, p);
+        await log('ice_breaker', { username: senderId, detail: ib.question });
+      }
+      return;
+    }
     if (payload && /^(GO|CHK)\|/.test(payload)) {
       const a = ctx.automations.find((x) => x.id === payload.split('|')[1]);
       if (a?.enabled) await deliver(ctx, a, p);
@@ -324,7 +357,7 @@ async function handleMessaging(ctx: Ctx, ev: MessagingEvent) {
     const a = ctx.automations.find(
       (x) => x.enabled && ((x.trigger.type === 'story_reply' && isStoryReply) || x.trigger.type === 'dm') && matchesText(x, ev.message!.text)
     );
-    if (!a) return;
+    if (!a) return welcomeOnce(ctx, senderId, p);
 
     await bump(a.id, 'triggered');
     await log(isStoryReply ? 'story_reply' : 'dm', { automation: a.name, username: senderId, detail: ev.message.text });

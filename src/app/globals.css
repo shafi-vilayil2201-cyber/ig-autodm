@@ -243,3 +243,5 @@ nav { overflow-x: auto; }
   .inbox:not(.has-open) .thread-view { display: none; }
   .back-mobile { display: inline; }
 }
+.welcome .step { margin-top: 12px; }
+.welcome .ib { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px dashed var(--line); border-radius: 10px; }

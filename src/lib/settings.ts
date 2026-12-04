@@ -30,12 +30,26 @@ export interface WebhookSetting {
   lastEventAt?: string;  // last webhook received
 }
 
+export interface Reply {
+  text: string;
+  button?: string; // optional link button
+  url?: string;
+}
+
+export interface WelcomeSetting {
+  welcome: Reply & { enabled: boolean }; // first DM from someone, when no automation answers it
+  iceBreakers: (Reply & { question: string })[]; // up to 4 question buttons in new chats
+  syncedAt?: string;
+  syncError?: string;
+}
+
 export interface AiSetting {
   keyEnc: string; // Anthropic API key, encrypted
   model: string;
 }
 
 interface SettingMap {
+  welcome: WelcomeSetting;
   ai: AiSetting;
   admin: AdminSetting;
   instagram: InstagramSetting;

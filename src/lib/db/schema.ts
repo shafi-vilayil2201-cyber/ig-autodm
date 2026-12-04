@@ -40,6 +40,7 @@ export const pending = pgTable('pending', {
   automationId: text('automation_id').notNull(),
   stage: text('stage').notNull(),
   mediaId: text('media_id'), // the post they commented on, so later DMs and clicks count for it
+  username: text('username'), // DM webhooks don't include it, so keep the one from their comment
   createdAt: ts('created_at'),
 });
 
@@ -117,6 +118,12 @@ export const scheduledPosts = pgTable(
   (t) => [index('scheduled_due_idx').on(t.status, t.publishAt)]
 );
 
+/** People who already got the welcome message. */
+export const welcomed = pgTable('welcomed', {
+  userId: text('user_id').primaryKey(),
+  at: ts('at'),
+});
+
 export const rateLimits = pgTable('rate_limits', {
   key: text('key').primaryKey(),
   count: integer('count').notNull(),
@@ -175,6 +182,7 @@ CREATE INDEX IF NOT EXISTS logs_at_idx ON logs (at);
 ALTER TABLE logs ADD COLUMN IF NOT EXISTS media_id text;
 CREATE INDEX IF NOT EXISTS logs_media_idx ON logs (media_id);
 ALTER TABLE pending ADD COLUMN IF NOT EXISTS media_id text;
+ALTER TABLE pending ADD COLUMN IF NOT EXISTS username text;
 CREATE TABLE IF NOT EXISTS comment_labels (
   comment_id text PRIMARY KEY,
   media_id text NOT NULL,
@@ -216,6 +224,10 @@ CREATE TABLE IF NOT EXISTS scheduled_posts (
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS scheduled_due_idx ON scheduled_posts (status, publish_at);
+CREATE TABLE IF NOT EXISTS welcomed (
+  user_id text PRIMARY KEY,
+  at timestamptz NOT NULL DEFAULT now()
+);
 CREATE TABLE IF NOT EXISTS rate_limits (
   key text PRIMARY KEY,
   count integer NOT NULL,

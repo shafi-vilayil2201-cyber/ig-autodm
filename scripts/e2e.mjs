@@ -358,6 +358,26 @@ try {
     assert.equal((await fetch(BASE + '/api/cron/publish')).status, 401);
   });
 
+  await check('welcome message once per person, and ice breakers answer their question', async () => {
+    assert.equal((await api('/welcome', { welcome: { enabled: true, text: '' }, iceBreakers: [] })).status, 400);
+    n = calls().length;
+    const r = await api('/welcome', {
+      welcome: { enabled: true, text: 'Hi {username}! Comment LINK on any reel for the guide 👋' },
+      iceBreakers: [{ question: 'Where is the free guide?', text: 'Right here 👇', button: 'Get it', url: 'https://mysite.com/guide' }],
+    });
+    assert.equal(r.status, 200, JSON.stringify(r.data));
+    assert.ok(r.data.syncedAt && !r.data.syncError);
+    assert.match(since(n), /messenger_profile.*Where is the free guide\?.*IB\|0/);
+    n = calls().length;
+    const dm = (mid, text) => ({ object: 'instagram', entry: [{ id: '1', messaging: [{ sender: { id: 'u_new' }, message: { mid, text } }] }] });
+    await webhook(dm('w1', 'hello there'));
+    await webhook(dm('w2', 'are you there?'));
+    assert.equal((since(n).match(/Comment LINK on any reel/g) || []).length, 1, 'welcome only once');
+    n = calls().length;
+    await webhook(postback('u_new', 'IB|0'));
+    assert.match(since(n), /Right here.*Get it.*mysite.com\/guide/);
+  });
+
   await check('reply to a comment from the dashboard', async () => {
     n = calls().length;
     const r = await api('/comments/media_1_c2/reply', { text: '@dev_raj Steps are in the pinned comment', mediaId: 'media_1', username: 'dev_raj' });

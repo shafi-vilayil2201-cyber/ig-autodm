@@ -31,7 +31,7 @@ type Query = Record<string, string>;
 export type Message = { text: string } | { attachment: unknown };
 
 async function request<T = Record<string, unknown>>(
-  method: 'GET' | 'POST',
+  method: 'GET' | 'POST' | 'DELETE',
   path: string,
   { token, login }: Pick<Conn, 'token' | 'login'>,
   { query = {}, body }: { query?: Query; body?: unknown } = {}
@@ -213,6 +213,21 @@ export const containerStatus = (c: Conn, id: string) =>
 export const publishContainer = (c: Conn, containerId: string) =>
   request<{ id: string }>('POST', `${owner(c)}/media_publish`, c, { body: { creation_id: containerId } });
 
+// ---- Ice breakers --------------------------------------------------------------------------------
+
+/** Question buttons shown when someone opens a new chat. Taps arrive as postbacks "IB|<n>". */
+export function setIceBreakers(c: Conn, questions: string[]) {
+  if (!questions.length) {
+    return request('DELETE', `${owner(c)}/messenger_profile`, c, { body: { platform: 'instagram', fields: ['ice_breakers'] } });
+  }
+  return request('POST', `${owner(c)}/messenger_profile`, c, {
+    body: {
+      platform: 'instagram',
+      ice_breakers: [{ locale: 'default', call_to_actions: questions.map((q, i) => ({ question: q.slice(0, 80), payload: `IB|${i}` })) }],
+    },
+  });
+}
+
 // ---- DM inbox -----------------------------------------------------------------------------------
 
 export interface DmMessage { id: string; message?: string; created_time: string; from?: { id: string; username?: string } }
@@ -350,7 +365,7 @@ function dryResponse(method: string, path: string, query: Query, body: unknown, 
     };
   }
   if (path === '/conv_1' || path === '/conv_2') {
-    const now = Date.now();
+    const now = path === '/conv_2' ? Date.now() - 3 * 86400e3 : Date.now(); // conv_2: outside the 24-hour window
     const other = path === '/conv_1' ? { id: 'u_sarah', username: 'sarah' } : { id: 'u_old', username: 'old_friend' };
     const me = { id: '17841400000000000', username: 'your_account' };
     return {
@@ -362,6 +377,7 @@ function dryResponse(method: string, path: string, query: Query, body: unknown, 
       ] },
     };
   }
+  if (path.endsWith('/messenger_profile')) return { result: 'success' };
   if (path.endsWith('/subscribed_apps')) return method === 'GET' ? { data: [{ subscribed_fields: ['comments', 'messages', 'messaging_postbacks'] }] } : { success: true };
   if (path.endsWith('/conversations') || path === '/me/permissions') return { data: [] };
   if (path.endsWith('/messages')) return { recipient_id: b?.recipient?.id || 'igsid_dry', message_id: 'm_dry' };

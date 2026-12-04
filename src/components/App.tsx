@@ -10,6 +10,7 @@ import Posts from './Posts';
 import Leads from './Leads';
 import Inbox from './Inbox';
 import Scheduler from './Scheduler';
+import Welcome from './Welcome';
 import AccountSettings from './AccountSettings';
 
 type Tab = 'automations' | 'posts' | 'inbox' | 'scheduler' | 'leads' | 'activity' | 'setup';
@@ -86,6 +87,7 @@ export default function App({ initialStatus, initialAutomations }: { initialStat
             onToggled={refreshAutomations}
           />
         )}
+        {tab === 'automations' && !editing && <Welcome />}
         {tab === 'automations' && editing && (
           <Editor
             draft={editing}
